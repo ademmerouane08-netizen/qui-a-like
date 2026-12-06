@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qui a liké ?</title>
+<meta name="description" content="Le jeu de soirée : une vidéo TikTok, un de vous l'a likée, devinez qui.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: soirée entre potes, bruyant, joueur, jamais compliqué
+   IDEA: une boîte de jeu de société : cartes-joueurs, gros tampon cœur, stickers
+   PICTURE: le téléphone avec la vidéo au centre, les joueurs-pions autour qui s'accusent
+   COLOUR and TYPE: jaune tournesol, encre noire, rose bonbon ; Lilita One + Rubik
+   LAYOUT: une colonne centrée par phase ; le jeu en cours est l'image */
+:root{--bg:#ffd23f;--ink:#1b1712;--pink:#ff3e7f;--paper:#fffaf0;--mute:#5c5140;--ok:#00875f;--bad:#d93a3f;--line:2.5px solid var(--ink);--sh:4px 4px 0 var(--ink);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(rgba(27,23,18,.09) 1.4px,transparent 1.7px) 0 0/22px 22px;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,76px)}h2{font-size:28px;margin-bottom:12px}h3{font-size:22px;margin:20px 0 8px}
+p{margin:0 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,16px)}
+.logo{display:flex;align-items:center;gap:8px;font:26px "Lilita One",sans-serif;color:var(--ink);text-decoration:none}
+.logo svg{width:34px;height:32px}
+.tag{font-weight:700;background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.wrap{max-width:1120px;margin:0 auto;padding:4px max(4vw,16px) 56px}
+.card{background:var(--paper);border:var(--line);border-radius:20px;box-shadow:var(--sh);padding:20px;margin-bottom:20px}
+.btn{font:700 16px Rubik,sans-serif;min-height:48px;padding:10px 20px;border:var(--line);border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.pri{background:var(--pink);color:#fff}
+.btn.big{font-size:19px;min-height:58px;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.linkbtn{background:none;border:0;padding:6px 0;font:500 15px Rubik,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+label{font-weight:700;display:block;margin-bottom:6px}
+input,select,textarea{font:16px Rubik,sans-serif;min-height:48px;padding:10px 14px;border:var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+input:disabled,select:disabled{background:#f3ecdd;color:var(--mute)}
+textarea{min-height:110px;resize:vertical}
+.small{font-size:14px;color:var(--mute)}
+.lbl{font-size:14px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.center{text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>.btn{flex:1 1 160px}
+/* accueil */
+.hero{text-align:center;margin-bottom:22px}
+.scene{width:100%;max-width:760px;height:auto;display:block;margin:0 auto 6px}
+.lead{font-size:19px;max-width:30ch;margin:10px auto 0}
+.homeform{max-width:480px;margin:0 auto 24px}
+.homeform input{margin-bottom:14px}
+.or{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:var(--mute);font-size:14px}
+.or::before,.or::after{content:"";flex:1;border-top:1.5px dashed rgba(27,23,18,.35)}
+.joinrow{display:flex;gap:10px}.joinrow input{margin:0;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.invite{background:var(--pink);color:#fff;border-radius:12px;padding:10px 14px;font-weight:500}
+.steps{list-style:none;padding:0;margin:0 auto;max-width:980px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--paper);border:var(--line);border-radius:18px;padding:16px 16px 16px 64px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:20px "Lilita One",sans-serif}
+/* salon */
+.lobbygrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 24px;align-items:start}
+.bigcode{font:clamp(44px,9vw,64px) "Lilita One",sans-serif;letter-spacing:.1em;margin:0 0 12px;line-height:1}
+.linktxt{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:10px 0 0}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px dashed rgba(27,23,18,.25)}
+.plist li:last-child{border:0}
+.plist small{display:block;color:var(--mute);font-size:14px}
+.plist .off{opacity:.45}
+.you,.hosttag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--bg);vertical-align:2px;white-space:nowrap}
+.hosttag{background:var(--pink);color:#fff}
+.av{width:42px;height:42px;border-radius:50%;background:var(--c,#888);border:2.5px solid var(--ink);display:inline-grid;place-items:center;color:#fff;font:21px "Lilita One",sans-serif;flex:none;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.av.xl{width:76px;height:76px;font-size:40px}
+.av.sm{width:30px;height:30px;font-size:15px;border-width:2px}
+.drop{position:relative;display:grid;place-items:center;gap:2px;padding:22px 16px;border:2.5px dashed var(--ink);border-radius:16px;background:#fff;cursor:pointer;text-align:center;margin:12px 0;font-weight:400}
+.drop b{font-size:18px}.drop span{font-size:14px;color:var(--mute)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.drop:focus-within{outline:3px solid #2f6bff;outline-offset:3px}
+.drop.over{background:#ffe3ee}
+.okline{font-size:17px;margin-bottom:2px}
+.okline b{color:var(--ok)}
+details.help{border-top:1.5px dashed rgba(27,23,18,.3);padding:4px 0}
+details.help summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.help ol{margin:4px 0 12px;padding-left:22px}details.help li{margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.seg button{min-height:44px;padding:8px 15px;border:var(--line);border-radius:99px;background:#fff;color:var(--ink);font:500 15px Rubik,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{cursor:default}.seg button:disabled:not([aria-pressed=true]){opacity:.5}
+.custom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.periodtxt{background:#fff3c4;border-radius:12px;padding:10px 14px;font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.veil{position:fixed;inset:0;background:rgba(27,23,18,.55);display:grid;place-items:center;z-index:20;padding:20px}
+.veil .card{font:26px "Lilita One",sans-serif;text-align:center}
+/* partie */
+.gamehead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.gamehead .disp{font-size:26px;white-space:nowrap}
+.timer{flex:1;height:16px;border:var(--line);border-radius:99px;background:var(--paper);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--ink);transition:width .1s linear}
+.timertxt{font:22px "Lilita One",sans-serif;min-width:3ch;text-align:right;white-space:nowrap}
+.hurry .timer i{background:var(--pink)}
+.hurry .timertxt{color:var(--bad);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+.gamegrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+.phone{background:var(--ink);padding:10px 10px 6px;border-radius:30px;box-shadow:8px 8px 0 rgba(27,23,18,.2);text-align:center}
+.screen{height:min(74vh,660px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;margin:0 auto}
+.screen iframe{width:100%;height:100%;border:0;display:block}
+.phone a{display:inline-block;color:var(--bg);font-size:14px;padding:10px;min-height:40px}
+.votes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:14px 0}
+.vote{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 12px;border:var(--line);border-radius:16px;background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);font:700 17px Rubik,sans-serif;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.vote:active:not(:disabled){transform:translate(3px,3px);box-shadow:none}
+.vote.picked{background:var(--ink);color:var(--bg)}
+.vote:disabled{cursor:default}.vote:disabled:not(.picked){opacity:.5}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.srcseg{margin:12px 0 14px}
+.mini{margin:6px 0 14px;padding-left:22px}.mini li{margin-bottom:8px}
+.pasterow{display:flex;gap:10px;margin:12px 0}.pasterow textarea{min-height:48px;height:48px}
+.qlist{list-style:none;margin:0 0 8px;padding:0}
+.qlist li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1.5px dashed rgba(27,23,18,.25)}
+.qlist li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.x{width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--ink);flex:none}
+.novid{height:100%;display:grid;place-content:center;gap:14px;padding:20px;text-align:center;color:var(--paper)}
+.novid .small{color:#d8cfbd}
+.vote small{display:block;font-weight:500;font-size:13px;opacity:.75}
+.modeseg button{font-weight:700;min-height:48px}
+#groupStatus .okline b{overflow-wrap:anywhere}
+.psst{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px}
+.votedrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.votedrow .av:not(.done){opacity:.3}
+.hostbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:16px;border-top:1.5px dashed rgba(27,23,18,.3)}
+.answer{display:flex;align-items:center;gap:16px;background:var(--pink);color:#fff;border:var(--line);border-radius:20px;box-shadow:var(--sh);padding:18px;margin-bottom:18px}
+.answer h2{font-size:clamp(34px,6vw,48px);margin:0 0 6px;overflow-wrap:anywhere}
+.answer .lbl,.answer .small{color:#fff;margin:0}
+.results,.board{list-style:none;margin:0;padding:0}
+.results li,.board li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1.5px dashed rgba(27,23,18,.25)}
+.results li>span:not(.av),.board li>span:not(.av){flex:1}
+#game.revealing .timer,#game.revealing .timertxt{visibility:hidden}
+.results em,.board em{font-style:normal;font-weight:700;white-space:nowrap}
+.results .ok em{color:var(--ok)}
+.results .ko span{color:var(--mute)}
+.results .ko em{color:var(--bad)}
+.board{counter-reset:b}
+.board li{counter-increment:b}
+.board li::before{content:counter(b);font:20px "Lilita One",sans-serif;width:1.4em;text-align:center}
+.board .plus{font-size:13px;color:var(--ok);font-weight:700;margin-left:6px}
+#nextBtn{margin-top:20px}
+/* fin */
+.endtitle{text-align:center;margin:10px 0 24px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:0 auto 24px;max-width:560px}
+.pod{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pod b{overflow-wrap:anywhere}
+.pod .blk{width:100%;border:var(--line);border-radius:14px 14px 0 0;background:var(--paper);display:grid;place-items:center;font:34px "Lilita One",sans-serif}
+.pod:nth-child(2) .blk{height:150px;background:var(--pink);color:#fff}
+.pod:nth-child(1) .blk{height:110px}.pod:nth-child(3) .blk{height:80px}
+.endbox{max-width:560px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:14px;max-width:min(92vw,520px);z-index:30;transition:transform .25s;font-weight:500;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+@media(max-width:860px){.lobbygrid{grid-template-columns:1fr}}
+@media(max-width:760px){.gamegrid{grid-template-columns:1fr;justify-items:center}.gamegrid>.panel{width:100%}.screen{height:min(50vh,520px)}.gamegrid{gap:16px}}
+@media(max-width:600px){.custom,.two{grid-template-columns:1fr}.card{padding:16px}.votes{grid-template-columns:1fr 1fr}.vote{font-size:15px;gap:8px;padding:8px}.vote .av{width:34px;height:34px;font-size:17px}.gamehead .disp{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="hp" d="M0 34C-52 2-44-38-14-34-6-33 0-26 0-20 0-26 6-33 14-34 44-38 52 2 0 34Z"/></defs></svg>
+<header class="top">
+  <a class="logo" href="./"><svg viewBox="-46 -40 92 80" aria-hidden="true"><use href="#hp" fill="#ff3e7f" stroke="#1b1712" stroke-width="5"/></svg>Qui a liké ?</a>
+  <span id="roomTag" class="tag" hidden></span>
+</header>
+
+<main class="wrap">
+<!-- ACCUEIL -->
+<section id="home">
+  <div class="hero">
+    <svg class="scene" viewBox="0 0 640 300" role="img" aria-label="Un téléphone qui passe une vidéo et un gros cœur, entourés de joueurs qui se demandent qui l'a likée">
+      <defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3e7f"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient></defs>
+      <g fill="#ff3e7f" opacity=".35"><use href="#hp" transform="translate(210 60) scale(.28) rotate(-15)"/><use href="#hp" transform="translate(445 48) scale(.22) rotate(18)"/><use href="#hp" transform="translate(28 250) scale(.2)"/><use href="#hp" transform="translate(618 238) scale(.25) rotate(10)"/></g>
+      <ellipse cx="320" cy="284" rx="96" ry="9" fill="#1b1712" opacity=".16"/>
+      <g transform="rotate(-6 320 150)">
+        <rect x="252" y="20" width="136" height="254" rx="24" fill="#1b1712"/>
+        <rect x="261" y="34" width="118" height="226" rx="16" fill="url(#scr)"/>
+        <rect x="300" y="27" width="40" height="5" rx="2.5" fill="#3a332a"/>
+        <circle cx="320" cy="138" r="26" fill="#fff" opacity=".92"/>
+        <path d="M311 125 335 138 311 151Z" fill="#ff3e7f"/>
+        <rect x="274" y="222" width="68" height="8" rx="4" fill="#fff" opacity=".85"/>
+        <rect x="274" y="236" width="44" height="8" rx="4" fill="#fff" opacity=".55"/>
+        <circle cx="362" cy="176" r="7" fill="#fff" opacity=".75"/><circle cx="362" cy="198" r="7" fill="#fff" opacity=".75"/>
+      </g>
+      <g transform="translate(398 206) rotate(12)">
+        <use href="#hp" fill="#1b1712" transform="translate(5 6) scale(1.3)"/>
+        <use href="#hp" fill="#ff3e7f" stroke="#1b1712" stroke-width="2.3" transform="scale(1.3)"/>
+        <text y="12" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="40" fill="#fff">?</text>
+      </g>
+      <!-- joueurs -->
+      <g transform="translate(92 178)">
+        <ellipse cy="104" rx="46" ry="7" fill="#1b1712" opacity=".16"/>
+        <rect x="-40" y="26" width="80" height="76" rx="34" fill="#2f6bff" stroke="#1b1712" stroke-width="3"/>
+        <circle r="34" fill="#2f6bff" stroke="#1b1712" stroke-width="3"/>
+        <circle cx="-8" cy="-6" r="7" fill="#fff"/><circle cx="16" cy="-6" r="7" fill="#fff"/><circle cx="-4" cy="-6" r="3.5" fill="#1b1712"/><circle cx="20" cy="-6" r="3.5" fill="#1b1712"/>
+        <path d="M-2 14q10 8 20 0" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round"/>
+        <path d="M34 50 70 26" stroke="#1b1712" stroke-width="10" stroke-linecap="round"/><path d="M34 50 70 26" stroke="#2f6bff" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(10 62)">
+        <rect width="132" height="40" rx="14" fill="#fffaf0" stroke="#1b1712" stroke-width="2.5"/>
+        <path d="M74 38 86 56 92 38" fill="#fffaf0" stroke="#1b1712" stroke-width="2.5" stroke-linejoin="round"/><rect x="72" y="34" width="22" height="6" fill="#fffaf0"/>
+        <text x="66" y="27" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="19" fill="#1b1712">C'est toi !</text>
+      </g>
+      <g transform="translate(196 214) scale(.82)">
+        <ellipse cy="104" rx="46" ry="7" fill="#1b1712" opacity=".16"/>
+        <rect x="-40" y="26" width="80" height="76" rx="34" fill="#00a676" stroke="#1b1712" stroke-width="3"/>
+        <circle r="34" fill="#00a676" stroke="#1b1712" stroke-width="3"/>
+        <circle cx="-10" cy="-8" r="7" fill="#fff"/><circle cx="12" cy="-8" r="7" fill="#fff"/><circle cx="-7" cy="-11" r="3.5" fill="#1b1712"/><circle cx="15" cy="-11" r="3.5" fill="#1b1712"/>
+        <circle cx="2" cy="16" r="5" fill="#1b1712"/>
+        <text x="44" y="-30" font-family="Lilita One, sans-serif" font-size="34" fill="#1b1712">?</text>
+      </g>
+      <g transform="translate(548 176)">
+        <ellipse cy="104" rx="46" ry="7" fill="#1b1712" opacity=".16"/>
+        <rect x="-40" y="26" width="80" height="76" rx="34" fill="#ff7a00" stroke="#1b1712" stroke-width="3"/>
+        <circle r="34" fill="#ff7a00" stroke="#1b1712" stroke-width="3"/>
+        <circle cx="-14" cy="-6" r="7" fill="#fff"/><circle cx="8" cy="-6" r="7" fill="#fff"/><circle cx="-18" cy="-5" r="3.5" fill="#1b1712"/><circle cx="4" cy="-5" r="3.5" fill="#1b1712"/>
+        <path d="M-14 16h16" stroke="#1b1712" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-30 -30q4-8 12-6" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(486 60)">
+        <rect width="146" height="40" rx="14" fill="#fffaf0" stroke="#1b1712" stroke-width="2.5"/>
+        <path d="M60 38 66 58 80 38" fill="#fffaf0" stroke="#1b1712" stroke-width="2.5" stroke-linejoin="round"/><rect x="58" y="34" width="24" height="6" fill="#fffaf0"/>
+        <text x="73" y="27" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="19" fill="#1b1712">Moi ?! Jamais.</text>
+      </g>
+    </svg>
+    <h1>Qui a liké ?</h1>
+    <p class="lead">Une vidéo TikTok tombe. Un de vous l'a likée, ou l'a envoyée dans votre groupe. À vous de trouver qui.</p>
+  </div>
+  <form class="card homeform" id="homeForm">
+    <p id="inviteNote" class="invite" hidden></p>
+    <label for="nameIn">Ton pseudo</label>
+    <input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Ex. Léa" enterkeyhint="go">
+    <button type="button" class="btn pri big" id="createBtn">Créer une partie</button>
+    <div class="or">ou rejoins tes potes avec le code</div>
+    <div class="joinrow"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Code de la partie" autocapitalize="characters" autocomplete="off"><button type="submit" class="btn" id="joinBtn">Rejoindre</button></div>
+  </form>
+  <ol class="steps">
+    <li><b>Crée la partie</b> et envoie le lien à tes amis.</li>
+    <li><b>Chacun ajoute ses likes</b> en 1 minute en collant quelques liens, ou avec l'export complet de TikTok. En mode groupe, seul l'hôte dépose son export.</li>
+    <li><b>Choisis la période</b> (le mois dernier, l'année, tout…) puis devinez qui a liké chaque vidéo.</li>
+  </ol>
+</section>
+
+<!-- SALON -->
+<section id="lobby" hidden>
+  <div class="lobbygrid">
+    <div>
+      <div class="card">
+        <p class="lbl">Code de la partie</p>
+        <p class="bigcode" id="codeBig"></p>
+        <div class="row"><button class="btn pri" id="shareBtn">Inviter des amis</button><button class="btn" id="copyBtn">Copier le lien</button></div>
+        <p class="linktxt" id="linkTxt"></p>
+      </div>
+      <div class="card">
+        <h2>Joueurs <span id="pCount"></span></h2>
+        <ul class="plist" id="plist"></ul>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Mode de jeu</h2>
+        <div class="seg modeseg" id="modeSeg" role="group" aria-label="Mode de jeu"><button type="button" data-m="likes" aria-pressed="true">Qui a liké ?</button><button type="button" data-m="group" aria-pressed="false">Qui a envoyé ? (groupe)</button></div>
+        <p class="small" id="modeTxt" style="margin:0"></p>
+      </div>
+      <div class="card" id="groupCard" hidden>
+        <h2>Le groupe</h2>
+        <div id="groupStatus"></div>
+        <div id="groupHost">
+          <div id="chatPick" hidden><label for="chatIn">Discussion à utiliser</label><select id="chatIn"></select></div>
+          <label class="drop" id="drop2"><input type="file" id="fileIn2" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle2">Dépose ton export TikTok</b><span>Celui d'une seule personne du groupe suffit · .zip, .json ou .txt</span></label>
+          <details class="help"><summary>Comment récupérer les messages du groupe ?</summary>
+            <ol>
+              <li>Seul l'hôte a besoin de le faire, s'il fait partie du groupe : son export contient les messages de tout le monde.</li>
+              <li><a class="btn" href="https://www.tiktok.com/setting/download-your-data" target="_blank" rel="noopener">Ouvrir « Télécharger tes données » sur TikTok ↗</a><br><span class="small">Ou dans l'appli : Profil → ☰ → Paramètres et confidentialité → Compte → Télécharger tes données.</span></li>
+              <li>Format <b>JSON</b>, et vérifie que les <b>messages directs</b> sont inclus (prends toutes les données dans le doute), puis <b>Demander les données</b>.</li>
+              <li>Dépose le .zip ici. Seuls les liens de vidéos et le pseudo de qui les a envoyés sont gardés : le texte des messages n'est jamais gardé ni envoyé.</li>
+            </ol>
+          </details>
+        </div>
+        <div id="whoBox" hidden><label for="meIn">Qui es-tu dans le groupe ?</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour ne pas marquer de points sur tes propres vidéos.</p></div>
+      </div>
+      <div class="card" id="likesCard">
+        <h2>Tes likes</h2>
+        <div id="likesStatus"></div>
+        <div class="seg srcseg" id="srcSeg" role="group" aria-label="Comment ajouter tes likes"><button type="button" data-s="quick" aria-pressed="true">Rapide : coller des liens</button><button type="button" data-s="export" aria-pressed="false">Complet : export TikTok</button></div>
+        <div id="quickBox">
+          <ol class="mini">
+            <li>Dans TikTok : <b>Profil</b> → l'onglet de tes <b>vidéos likées</b> (le cœur).</li>
+            <li>Ouvre une vidéo → <b>Partager</b> → <b>Copier le lien</b>.</li>
+            <li>Reviens ici et appuie sur <b>Coller le lien</b>. Ajoutes-en au moins 5.</li>
+          </ol>
+          <button type="button" class="btn pri big" id="pasteBtn">Coller le lien copié</button>
+          <div class="pasterow"><textarea id="manualIn" rows="2" placeholder="…ou colle un ou plusieurs liens ici" aria-label="Liens TikTok à ajouter"></textarea><button type="button" class="btn" id="manualBtn">Ajouter</button></div>
+          <ul class="qlist" id="quickList"></ul>
+          <p class="small">Ces vidéos n'ont pas de date de like : elles peuvent sortir quelle que soit la période choisie.</p>
+        </div>
+        <div id="exportBox" hidden>
+          <p class="small">À faire <b>une seule fois</b> : ensuite tes likes restent enregistrés sur ce téléphone pour toutes les parties, et la date limite fonctionne.</p>
+          <ol class="mini">
+            <li><a class="btn" href="https://www.tiktok.com/setting/download-your-data" target="_blank" rel="noopener">Ouvrir « Télécharger tes données » sur TikTok ↗</a><br><span class="small">Ou dans l'appli : Profil → ☰ → Paramètres et confidentialité → Compte → Télécharger tes données.</span></li>
+            <li>Choisis <b>JSON</b> → <b>Demander les données</b>. TikTok te prévient quand c'est prêt (souvent quelques heures).</li>
+            <li>Onglet <b>Télécharger les données</b> → récupère le .zip et dépose-le ici.</li>
+          </ol>
+          <label class="drop" id="drop"><input type="file" id="fileIn" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle">Dépose ton export TikTok (.zip)</b><span>Touche pour choisir le fichier</span></label>
+          <p class="small">Le fichier est lu sur ton appareil : seules les vidéos tirées au sort partent chez les autres joueurs, jamais tout ton historique.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Réglages <span class="small" id="setWho"></span></h2>
+        <p class="lbl" id="periodLbl">Ne garder que les likes de…</p>
+        <div class="seg" id="periodSeg" role="group" aria-labelledby="periodLbl"></div>
+        <div class="custom" id="customRow" hidden>
+          <div><label for="fromIn">Du</label><input type="date" id="fromIn"></div>
+          <div><label for="toIn">Au</label><input type="date" id="toIn"></div>
+        </div>
+        <p class="periodtxt" id="periodTxt"></p>
+        <div class="two">
+          <div><label for="roundsIn">Manches</label><select id="roundsIn"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></div>
+          <div><label for="timeIn">Temps par manche</label><select id="timeIn"><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></div>
+        </div>
+      </div>
+      <button class="btn pri big" id="startBtn">Lancer la partie</button>
+      <p class="small center" id="startNote" style="margin-top:10px"></p>
+    </div>
+  </div>
+  <div class="veil" id="collectVeil" hidden><div class="card">Tirage des vidéos…</div></div>
+</section>
+
+<!-- PARTIE -->
+<section id="game" hidden>
+  <div class="gamehead"><span class="disp" id="roundNo"></span><div class="timer" aria-hidden="true"><i id="timerBar"></i></div><span class="timertxt" id="timerTxt"></span></div>
+  <div class="gamegrid">
+    <div class="phone"><div class="screen" id="vidBox"></div><a id="vidLink" target="_blank" rel="noopener">La vidéo ne charge pas ? Ouvrir sur TikTok ↗</a></div>
+    <div class="panel">
+      <div id="playPanel">
+        <h2 id="playTitle">Qui a liké cette vidéo ?</h2>
+        <p class="psst" id="psst" hidden></p>
+        <div class="votes" id="votes"></div>
+        <div class="votedrow" id="votedRow"></div>
+        <p class="small" id="votedTxt"></p>
+        <div class="hostbar" id="hostPlay" hidden><button class="btn" id="skipBtn">Vidéo indispo ? Passer</button><button class="btn" id="revealBtn">Révéler maintenant</button></div>
+      </div>
+      <div id="revealPanel" hidden>
+        <div class="answer" id="answer"></div>
+        <ul class="results" id="results"></ul>
+        <h3>Classement</h3>
+        <ol class="board" id="board"></ol>
+        <button class="btn pri big" id="nextBtn" hidden>Manche suivante</button>
+        <p class="small" id="waitNext" style="margin-top:14px"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FIN -->
+<section id="end" hidden>
+  <h1 class="endtitle" id="winner"></h1>
+  <div class="podium" id="podium"></div>
+  <div class="endbox">
+    <div class="card"><h2>Classement final</h2><ol class="board" id="finalBoard"></ol></div>
+    <div class="row" id="endHost"><button class="btn pri big" id="againBtn">Rejouer (nouvelles vidéos)</button><button class="btn big" id="lobbyBtn">Retour au salon</button></div>
+    <p class="small center" id="endWait"></p>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const COLORS = ['#ff3e7f','#2f6bff','#00a676','#ff7a00','#8a3ffc','#00a3c4','#d93a3f','#b88400','#d63fbf','#4b5a6b','#6b8e00','#c2185b'];
+const PREFIX = 'quialike-v1-';
+const DAY = 864e5;
+const PERIODS = [['30','1 mois'],['90','3 mois'],['180','6 mois'],['365','1 an'],['730','2 ans'],['1825','5 ans'],['all','Tout'],['custom','Choisir les dates']];
+const nf = n => Number(n || 0).toLocaleString('fr-FR');
+const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
+function ago(t){
+  const d = (Date.now() - t) / DAY;
+  if (d < 1) return "aujourd'hui";
+  if (d < 2) return 'hier';
+  if (d < 31) return `il y a ${Math.floor(d)} jours`;
+  if (d < 365) return `il y a ${Math.max(1, Math.floor(d / 30.44))} mois`;
+  const y = Math.floor(d / 365.25);
+  return `il y a ${y} an${y > 1 ? 's' : ''}`;
+}
+
+const SHORT_RE = /^https:\/\/(?:vm|vt|www|m)\.tiktok\.com\/[A-Za-z0-9_\-\/@.]+$/;
+let likes = store.get('qal-likes', []); if (!Array.isArray(likes)) likes = [];
+let src = store.get('qal-src', likes.some(l => !l[2]) ? 'export' : 'quick');
+let chats = store.get('qal-chats', {}); if (!chats || typeof chats !== 'object' || Array.isArray(chats)) chats = {};
+let myName = store.get('qal-name', '');
+let peer = null, isHost = false, myId = null, hostConn = null, S = null, H = null;
+let lastSetKey = '', deadline = 0, shownVid = '', tick = null, myVote = null, voteRound = 0, joinTimer = null;
+const conns = new Map();
+
+/* ---------- lecture de l'export TikTok ---------- */
+function vidOf(s){
+  s = String(s || '');
+  const m = s.match(/video\/(\d{8,25})/) || s.match(/\/v\/(\d{8,25})/) || s.match(/(?:^|\D)(\d{17,21})(?:\D|$)/);
+  return m ? m[1] : '';
+}
+function parseDate(s){
+  if (!s) return 0;
+  const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  const t = Date.parse(s); return isNaN(t) ? 0 : t;
+}
+function itemOf(x){
+  let link = '', date = '';
+  for (const [k, v] of Object.entries(x)){
+    if (typeof v !== 'string') continue;
+    const kk = k.toLowerCase();
+    if (/link|url/.test(kk)) link = v; else if (/date|time/.test(kk)) date = v;
+  }
+  const id = vidOf(link);
+  return id ? [id, parseDate(date), 0] : null;
+}
+function fromJson(root){
+  const out = [];
+  const LIKE_KEYS = ['likelist','itemfavoritelist','likedvideos','likedvideolist'];
+  const walk = (o, inLike) => {
+    if (Array.isArray(o)){
+      for (const x of o){
+        if (inLike && x && typeof x === 'object' && !Array.isArray(x)){ const it = itemOf(x); if (it){ out.push(it); continue; } }
+        walk(x, inLike);
+      }
+    } else if (o && typeof o === 'object'){
+      for (const [k, v] of Object.entries(o)) walk(v, inLike || LIKE_KEYS.includes(k.toLowerCase().replace(/[^a-z]/g, '')));
+    }
+  };
+  walk(root, false);
+  return out;
+}
+function fromTxt(txt){
+  const out = [];
+  for (const b of String(txt).split(/\r?\n\s*\r?\n/)){
+    const l = b.match(/Link:\s*(\S+)/i); if (!l) continue;
+    const d = b.match(/Date:\s*(.+)/i); const id = vidOf(l[1]);
+    if (id) out.push([id, d ? parseDate(d[1]) : 0, 0]);
+  }
+  return out;
+}
+/* messages : seules les vidéos partagées et leur expéditeur sont gardés, jamais le texte */
+function vidInText(s){ const m = String(s || '').match(/(?:video\/|\/v\/)(\d{8,25})/); return m ? m[1] : ''; }
+function chatName(k){
+  const n = String(k || '').replace(/^\s*chat\s*history\s*with\s*/i, '').replace(/[:\s]+$/, '').trim().slice(0, 60);
+  return !n || n === '__proto__' ? 'Discussion' : n;
+}
+function addMsg(chats, name, from, date, content){
+  const id = vidInText(content); from = String(from || '').trim().slice(0, 40);
+  if (!id || !from || from === '__proto__') return;
+  (chats[name] || (chats[name] = [])).push([id, parseDate(date), from]);
+}
+function chatsFromJson(root, chats){
+  const isMsg = x => { const ks = Object.keys(x).map(k => k.toLowerCase()); return ks.some(k => /^(from|sender)/.test(k)) && ks.some(k => /content|message|text/.test(k)); };
+  const walk = (o, key) => {
+    if (Array.isArray(o)){
+      if (o.some(x => x && typeof x === 'object' && !Array.isArray(x) && isMsg(x))){
+        const name = chatName(key);
+        for (const x of o){
+          if (!x || typeof x !== 'object') continue;
+          let from = '', content = '', date = '';
+          for (const [k, v] of Object.entries(x)){
+            if (typeof v !== 'string') continue;
+            const kk = k.toLowerCase();
+            if (/^(from|sender)/.test(kk)) from = v; else if (/content|message|text/.test(kk)) content = v; else if (/date|time/.test(kk)) date = v;
+          }
+          addMsg(chats, name, from, date, content);
+        }
+        return;
+      }
+      for (const x of o) walk(x, key);
+    } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) walk(v, k);
+  };
+  walk(root, '');
+}
+function chatsFromTxt(txt, fname, chats){
+  let cur = chatName((String(fname || '').match(/chat\s*history\s*with\s*(.+?)\.txt$/i) || [])[1]), blk = {};
+  for (const line of String(txt).split(/\r?\n/)){
+    let m;
+    if ((m = line.match(/chat\s*history\s*with\s*(.+?)[:\s]*$/i))){ cur = chatName(m[1]); blk = {}; continue; }
+    if ((m = line.match(/^\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s+(?:UTC\s+)?([^:]{1,40}):\s*(.*)$/))){ addMsg(chats, cur, m[2], m[1], m[3]); continue; }
+    if ((m = line.match(/^\s*(Date|From|Content)\s*:\s*(.*)$/i))){
+      blk[m[1].toLowerCase()] = m[2];
+      if (blk.from && blk.content){ addMsg(chats, cur, blk.from, blk.date, blk.content); blk = {}; }
+      continue;
+    }
+    if (!line.trim()) blk = {};
+  }
+}
+async function readExport(file){
+  const name = file.name.toLowerCase(); let out = []; const ch = {};
+  const doJson = txt => { const j = JSON.parse(txt); out.push(...fromJson(j)); chatsFromJson(j, ch); };
+  if (name.endsWith('.zip')){
+    if (!window.JSZip) throw new Error('jszip');
+    const zip = await JSZip.loadAsync(file);
+    for (const f of Object.values(zip.files)){
+      if (f.dir) continue;
+      const n = f.name.toLowerCase(), base = n.split('/').pop();
+      if (n.endsWith('.json')){ try{ doJson(await f.async('string')); }catch(e){} }
+      else if (n.endsWith('.txt') && /like/.test(base)) out.push(...fromTxt(await f.async('string')));
+      else if (n.endsWith('.txt') && /chat|message|direct/.test(n)) chatsFromTxt(await f.async('string'), f.name.split('/').pop(), ch);
+    }
+  } else {
+    const txt = await file.text();
+    if (name.endsWith('.json') || /^\s*[{[]/.test(txt)) doJson(txt); else { out = fromTxt(txt); chatsFromTxt(txt, file.name, ch); }
+  }
+  const map = new Map();
+  for (const it of out){ const old = map.get(it[0]); if (!old || it[1] > old[1]) map.set(it[0], it); }
+  const chatsOut = {};
+  for (const [n, list] of Object.entries(ch)){
+    const m = new Map();
+    for (const it of list){ const o = m.get(it[0]); if (!o || (it[1] && it[1] < o[1])) m.set(it[0], it); }
+    if (m.size) chatsOut[n] = [...m.values()].sort((a, b) => b[1] - a[1]);
+  }
+  return {likes: [...map.values()].sort((a, b) => b[1] - a[1]), chats: chatsOut};
+}
+
+/* ---------- période ---------- */
+function windowOf(st){
+  if (!st || st.period === 'all') return [0, Infinity];
+  if (st.period === 'custom'){
+    let a = st.from ? new Date(st.from + 'T00:00:00').getTime() : 0;
+    let b = st.to ? new Date(st.to + 'T23:59:59').getTime() : Infinity;
+    if (isNaN(a)) a = 0; if (isNaN(b)) b = Infinity;
+    return a <= b ? [a, b] : [b, a];
+  }
+  const days = parseInt(st.period, 10);
+  return isNaN(days) ? [0, Infinity] : [Date.now() - days * DAY, Infinity];
+}
+function eligible(st){ const [a, b] = windowOf(st); return likes.filter(l => l[2] === 1 || (l[1] >= a && l[1] <= b)); }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function sample(st, k){ return shuffle(eligible(st)).slice(0, k); }
+function periodText(st){
+  const [a, b] = windowOf(st), grp = st.mode === 'group', what = grp ? 'les vidéos envoyées' : 'les likes faits';
+  if (st.period === 'all') return grp ? "Toutes les vidéos du groupe, même celles d'il y a des années." : "Tous les likes, même ceux d'il y a des années.";
+  if (st.period === 'custom'){
+    if (!st.from && !st.to) return 'Choisis une date de début, de fin, ou les deux.';
+    if (st.from && st.to) return `Seulement ${what} entre le ${fmtDate(a)} et le ${fmtDate(b)}.`;
+    return st.from ? `Seulement ${what} depuis le ${fmtDate(a)}.` : `Seulement ${what} avant le ${fmtDate(b)}.`;
+  }
+  return `Seulement ${what} depuis le ${fmtDate(a)}.`;
+}
+function hashStr(s){ let x = 7; for (const ch of String(s)) x = (x * 31 + ch.codePointAt(0)) >>> 0; return x; }
+function handleP(h){
+  const pl = S ? S.players.filter(p => p.handle === h) : [];
+  return {name: h, color: pl[0] ? pl[0].color : COLORS[hashStr(h) % COLORS.length], who: pl.map(p => p.name).join(', ')};
+}
+function chatMembers(list){ return [...new Set(list.map(x => x[2]))].sort((x, y) => x.localeCompare(y)); }
+function bestChat(){
+  let best = '', score = -1;
+  for (const [n, l] of Object.entries(chats)){ const s = new Set(l.map(x => x[2])).size * 1e6 + l.length; if (s > score){ score = s; best = n; } }
+  return best;
+}
+
+/* ---------- utilitaires ---------- */
+let toastT = null;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
+function cleanName(n){ return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16); }
+function av(p, cls = ''){
+  const c = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#888888';
+  const ch = [...String(p.name || '?').trim()][0] || '?';
+  return `<span class="av ${cls}" style="--c:${c}" aria-hidden="true">${esc(ch.toUpperCase())}</span>`;
+}
+function inviteLink(){ return location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?r=${S.code}` : ''; }
+function setUrl(code){ try{ if (location.protocol.startsWith('http')) history.replaceState(null, '', code ? '?r=' + code : location.pathname); }catch(e){} }
+function busy(on){ $('#createBtn').disabled = on; $('#joinBtn').disabled = on; $('#createBtn').textContent = on ? 'Connexion…' : 'Créer une partie'; }
+function checkName(){
+  const n = cleanName($('#nameIn').value);
+  if (!n){ toast('Choisis un pseudo d\'abord.'); $('#nameIn').focus(); return false; }
+  myName = n; store.set('qal-name', n); return true;
+}
+function needPeer(){ if (!window.Peer){ toast('Le module réseau ne s\'est pas chargé. Vérifie ta connexion internet puis recharge la page.'); return false; } return true; }
+function send(c, m){ try{ if (c && c.open) c.send(m); }catch(e){} }
+function code5(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.random() * A.length | 0]; return s; }
+function resetNet(){
+  try{ if (peer) peer.destroy(); }catch(e){}
+  if (H) clearTimeout(H.timer);
+  clearTimeout(joinTimer);
+  peer = null; H = null; S = null; hostConn = null; isHost = false; myId = null; shownVid = ''; lastSetKey = '';
+  conns.clear(); busy(false); $('#vidBox').innerHTML = ''; render();
+}
+
+/* ---------- HÔTE ---------- */
+function find(id){ return H.players.find(p => p.id === id); }
+function newPlayer(id, name){
+  const used = new Set(H.players.map(p => p.color));
+  return {id, name, color: COLORS.find(c => !used.has(c)) || COLORS[H.players.length % COLORS.length], score: 0, gain: 0, online: true, count: 0, total: 0, handle: ''};
+}
+function groupList(){
+  if (!H || H.settings.mode !== 'group') return null;
+  return Object.prototype.hasOwnProperty.call(chats, H.settings.chat) ? chats[H.settings.chat] : null;
+}
+function groupInfo(){
+  const list = groupList(); if (!list) return null;
+  const [a, b] = windowOf(H.settings);
+  return {name: H.settings.chat, members: chatMembers(list), total: list.length, count: list.filter(x => x[1] >= a && x[1] <= b).length};
+}
+function isOwner(pid, r){ return H.settings.mode === 'group' ? (find(pid) || {}).handle === r.owner : pid === r.owner; }
+function setHandle(p, h){
+  if (!p || H.phase !== 'lobby') return;
+  const g = groupInfo(); h = String(h || '');
+  p.handle = g && g.members.includes(h) ? h : '';
+  broadcast();
+}
+function createRoom(){
+  if (!checkName() || !needPeer()) return;
+  busy(true); isHost = true;
+  const code = code5();
+  peer = new Peer(PREFIX + code, {debug: 0});
+  peer.on('open', id => {
+    myId = id;
+    const saved = store.get('qal-settings', {});
+    H = {code, phase: 'lobby', settings: Object.assign({mode: 'likes', chat: '', period: '365', from: '', to: '', rounds: 10, time: 30}, saved),
+         players: [], rounds: [], n: 0, cur: null, votes: {}, gains: {}, deadline: 0, timer: null, samples: {}, wait: null};
+    const me = newPlayer(myId, myName); me.total = likes.length; me.count = eligible(H.settings).length; H.players.push(me);
+    busy(false); setUrl(code); broadcast();
+  });
+  peer.on('connection', c => {
+    c.on('data', m => onGuest(c, m));
+    c.on('close', () => dropConn(c));
+    c.on('error', () => dropConn(c));
+  });
+  peer.on('disconnected', () => { try{ if (peer && !peer.destroyed) peer.reconnect(); }catch(e){} });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id' && !H){ try{ peer.destroy(); }catch(x){} createRoom(); return; }
+    if (!H){ toast('Connexion impossible (' + e.type + '). Vérifie ta connexion internet.'); resetNet(); }
+  });
+}
+function viewFor(pid, g){
+  const v = {code: H.code, phase: H.phase, settings: H.settings, host: myId, group: g,
+    players: H.players.map(p => ({id: p.id, name: p.name, color: p.color, score: p.score, gain: p.gain, online: p.online, count: p.count, total: p.total, handle: p.handle}))};
+  const r = H.cur;
+  if (H.phase === 'round') v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes), mine: isOwner(pid, r)};
+  if (H.phase === 'reveal'){
+    const votes = {}; for (const [k, x] of Object.entries(H.votes)) votes[k] = x.choice;
+    v.round = {n: H.n, total: H.rounds.length, vid: r.vid, owner: r.owner, t: r.t, m: r.m, votes, gains: H.gains};
+  }
+  return v;
+}
+function broadcast(){
+  const g = groupInfo();
+  for (const [id, c] of conns) send(c, {type: 'state', state: viewFor(id, g)});
+  applyState(viewFor(myId, g));
+}
+function onGuest(c, m){
+  if (!H || !m || typeof m !== 'object') return;
+  const id = c.peer;
+  if (m.type === 'hello'){
+    let name = cleanName(m.name) || 'Joueur';
+    let p = H.players.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
+    if (p){
+      const old = p.id; p.id = id; p.online = true;
+      if (H.votes[old]){ H.votes[id] = H.votes[old]; delete H.votes[old]; }
+      for (const x of Object.values(H.votes)) if (x.choice === old) x.choice = id;
+      for (const r of H.rounds) if (r.owner === old) r.owner = id;
+    } else {
+      if (H.players.length >= 12){ send(c, {type: 'full'}); setTimeout(() => c.close(), 400); return; }
+      const base = name.slice(0, 13); let i = 2;
+      while (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = base + ' ' + i++;
+      p = newPlayer(id, name); H.players.push(p);
+    }
+    p.total = +m.total || 0;
+    conns.set(id, c); broadcast(); return;
+  }
+  const p = find(id); if (!p) return;
+  if (m.type === 'count'){ p.count = +m.count || 0; p.total = +m.total || 0; broadcast(); }
+  else if (m.type === 'vote') onVote(id, String(m.choice));
+  else if (m.type === 'iam') setHandle(p, m.handle);
+  else if (m.type === 'sample' && H.wait){ H.samples[id] = cleanItems(m.items); checkSamples(); }
+}
+function cleanItems(a){
+  return Array.isArray(a) ? a.slice(0, 60).filter(x => Array.isArray(x) && typeof x[0] === 'string' && (/^\d{8,25}$/.test(x[0]) || SHORT_RE.test(x[0]))).map(x => [x[0], +x[1] || 0, x[2] ? 1 : 0]) : [];
+}
+function dropConn(c){
+  if (!H) return;
+  const id = c.peer; if (conns.get(id) !== c) return;
+  conns.delete(id);
+  const p = find(id);
+  if (p){ if (H.phase === 'lobby') H.players = H.players.filter(x => x !== p); else p.online = false; }
+  if (H.wait) checkSamples();
+  broadcast();
+  if (H.phase === 'round') checkAllVoted();
+}
+function setSetting(k, v){
+  if (!isHost || !H || H.phase !== 'lobby') return;
+  H.settings = Object.assign({}, H.settings, {[k]: v});
+  if (k === 'mode' && v === 'group' && !groupList()) H.settings.chat = bestChat();
+  const g = groupInfo();
+  if (g) for (const p of H.players) if (p.handle && !g.members.includes(p.handle)) p.handle = '';
+  store.set('qal-settings', H.settings); broadcast();
+}
+function startGame(){
+  if (!isHost || !H) return;
+  const online = H.players.filter(p => p.online);
+  if (online.length < 2) return toast('Il faut au moins 2 joueurs.');
+  if (H.settings.mode === 'group'){
+    const g = groupInfo(), list = groupList();
+    if (!g || !g.count) return toast('Aucune vidéo envoyée dans ce groupe pendant cette période.');
+    const [a, b] = windowOf(H.settings), by = new Map();
+    for (const [id, t, from] of list) if (t >= a && t <= b){ if (!by.has(from)) by.set(from, []); by.get(from).push([id, t, 0]); }
+    for (const arr of by.values()) shuffle(arr);
+    H.members = g.members; H.samples = Object.fromEntries(by); H.wait = null;
+    buildRounds(); return;
+  }
+  if (!online.some(p => p.count > 0)) return toast("Personne n'a de like dans cette période.");
+  H.phase = 'collect'; H.samples = {}; const k = +H.settings.rounds || 10;
+  H.wait = new Set(online.map(p => p.id));
+  H.samples[myId] = sample(H.settings, k);
+  for (const id of H.wait) if (id !== myId) send(conns.get(id), {type: 'need-sample', k, settings: H.settings});
+  clearTimeout(H.timer); H.timer = setTimeout(() => { if (H && H.wait){ H.wait.clear(); checkSamples(); } }, 7000);
+  broadcast(); checkSamples();
+}
+function checkSamples(){
+  if (!H.wait) return;
+  for (const id of Object.keys(H.samples)) H.wait.delete(id);
+  for (const id of [...H.wait]){ const p = find(id); if (!p || !p.online) H.wait.delete(id); }
+  if (H.wait.size) return;
+  H.wait = null; clearTimeout(H.timer); buildRounds();
+}
+function buildRounds(){
+  const k = +H.settings.rounds || 10, seen = new Set(), rounds = [];
+  const pools = Object.entries(H.samples).filter(([id, a]) => a.length && (H.settings.mode === 'group' || find(id))).map(([id, a]) => ({id, a: a.slice(), used: 0}));
+  while (rounds.length < k){
+    const live = pools.filter(p => p.a.length); if (!live.length) break;
+    const w = live.map(p => 1 / (1 + p.used * 1.5));
+    let r = Math.random() * w.reduce((x, y) => x + y, 0), pick = live[live.length - 1];
+    for (let i = 0; i < live.length; i++){ r -= w[i]; if (r <= 0){ pick = live[i]; break; } }
+    const it = pick.a.pop(); if (seen.has(it[0])) continue;
+    seen.add(it[0]); pick.used++;
+    rounds.push({owner: pick.id, vid: it[0], t: it[1], m: it[2]});
+  }
+  if (!rounds.length){ H.phase = 'lobby'; toast('Aucune vidéo trouvée dans cette période.'); broadcast(); return; }
+  H.rounds = rounds; H.n = 0;
+  for (const p of H.players){ p.score = 0; p.gain = 0; }
+  nextRound();
+}
+function nextRound(){
+  clearTimeout(H.timer);
+  if (H.n >= H.rounds.length){ H.phase = 'end'; broadcast(); return; }
+  H.cur = H.rounds[H.n]; H.n++; H.votes = {}; H.gains = {};
+  for (const p of H.players) p.gain = 0;
+  H.phase = 'round'; const T = (+H.settings.time || 20) * 1000;
+  H.deadline = Date.now() + T; H.timer = setTimeout(endRound, T + 250);
+  broadcast();
+}
+function onVote(pid, choice){
+  const valid = H.settings.mode === 'group' ? (H.members || []).includes(choice) : !!find(choice);
+  if (H.phase !== 'round' || H.votes[pid] || !valid) return;
+  H.votes[pid] = {choice, at: Date.now()};
+  broadcast(); checkAllVoted();
+}
+function checkAllVoted(){
+  if (H.phase === 'round' && H.players.filter(p => p.online).every(p => H.votes[p.id])) endRound();
+}
+function endRound(){
+  if (!H || H.phase !== 'round') return;
+  clearTimeout(H.timer);
+  const r = H.cur, T = (+H.settings.time || 20) * 1000;
+  let guessers = 0, found = 0;
+  for (const [pid, v] of Object.entries(H.votes)){
+    if (isOwner(pid, r)) continue; guessers++;
+    if (v.choice === r.owner){
+      found++;
+      const g = 100 + Math.round(50 * Math.max(0, Math.min(1, (H.deadline - v.at) / T)));
+      H.gains[pid] = g; const p = find(pid); if (p){ p.score += g; p.gain = g; }
+    }
+  }
+  if (guessers && !found) for (const o of H.players) if (isOwner(o.id, r)){ o.score += 50; o.gain = 50; H.gains[o.id] = 50; }
+  H.phase = 'reveal'; broadcast();
+}
+function skipRound(){
+  if (!H || H.phase !== 'round') return;
+  H.rounds.splice(H.n - 1, 1); H.n--; nextRound();
+}
+function backToLobby(){
+  if (!H) return;
+  H.players = H.players.filter(p => p.online);
+  H.phase = 'lobby'; H.cur = null; broadcast();
+}
+
+/* ---------- INVITÉ ---------- */
+function joinRoom(raw){
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 5){ toast('Le code fait 5 caractères.'); $('#codeIn').focus(); return; }
+  if (!checkName() || !needPeer()) return;
+  busy(true); isHost = false;
+  peer = new Peer({debug: 0});
+  peer.on('open', id => {
+    myId = id;
+    const c = peer.connect(PREFIX + code, {reliable: true}); hostConn = c;
+    clearTimeout(joinTimer);
+    joinTimer = setTimeout(() => { if (!S){ toast('Partie introuvable. Vérifie le code ou demande un nouveau lien.'); resetNet(); } }, 15000);
+    c.on('open', () => send(c, {type: 'hello', name: myName, total: likes.length}));
+    c.on('data', onHost);
+    c.on('close', () => { if (hostConn === c){ toast("L'hôte a quitté la partie."); resetNet(); } });
+  });
+  peer.on('disconnected', () => { try{ if (peer && !peer.destroyed) peer.reconnect(); }catch(e){} });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable'){ toast('Partie introuvable. Vérifie le code ou demande un nouveau lien.'); resetNet(); }
+    else if (!S){ toast('Connexion impossible (' + e.type + ').'); resetNet(); }
+  });
+}
+function onHost(m){
+  if (!m || typeof m !== 'object') return;
+  if (m.type === 'state' && m.state){ if (!S){ clearTimeout(joinTimer); busy(false); setUrl(m.state.code); } applyState(m.state); }
+  else if (m.type === 'need-sample') send(hostConn, {type: 'sample', items: sample(m.settings, Math.min(+m.k || 10, 60))});
+  else if (m.type === 'full'){ toast('La partie est pleine (12 joueurs max).'); resetNet(); }
+}
+function reportCount(){
+  if (!S) return;
+  const c = eligible(S.settings).length;
+  if (isHost){ const p = H && find(myId); if (p && (p.count !== c || p.total !== likes.length)){ p.count = c; p.total = likes.length; broadcast(); } }
+  else send(hostConn, {type: 'count', count: c, total: likes.length});
+}
+function vote(choice){
+  if (!S || S.phase !== 'round' || myVote) return;
+  myVote = choice;
+  if (isHost) onVote(myId, choice); else { send(hostConn, {type: 'vote', choice}); renderGame(); }
+}
+
+/* ---------- affichage ---------- */
+function applyState(v){
+  S = v;
+  const key = JSON.stringify(v.settings);
+  if (key !== lastSetKey){ lastSetKey = key; reportCount(); }
+  if (v.phase === 'round' && v.round){
+    if (voteRound !== v.round.n || shownVid !== v.round.vid){ voteRound = v.round.n; myVote = null; }
+    deadline = Date.now() + v.round.left;
+  }
+  render();
+}
+function show(id){ for (const s of ['home','lobby','game','end']) $('#' + s).hidden = s !== id; }
+function render(){
+  if (!S){ show('home'); $('#roomTag').hidden = true; stopTick(); return; }
+  $('#roomTag').hidden = false; $('#roomTag').textContent = 'Partie ' + S.code;
+  if (S.phase === 'lobby' || S.phase === 'collect'){ show('lobby'); stopTick(); renderLobby(); }
+  else if (S.phase === 'round' || S.phase === 'reveal'){ show('game'); renderGame(); }
+  else { show('end'); stopTick(); renderEnd(); }
+}
+function renderLobby(){
+  $('#codeBig').textContent = S.code;
+  const link = inviteLink();
+  $('#linkTxt').textContent = link || 'Ouvre le site depuis son adresse en ligne pour avoir un lien d\'invitation. En attendant, donne le code.';
+  const ps = S.players, grp = S.settings.mode === 'group', g = S.group;
+  $('#pCount').textContent = `(${ps.length})`;
+  const sub = p => grp ? (p.handle ? `@${esc(p.handle)} dans le groupe` : "n'a pas encore choisi son pseudo du groupe") :
+    p.total ? `${nf(p.count)} like${p.count > 1 ? 's' : ''} dans la période · ${nf(p.total)} au total` : "n'a pas encore déposé ses likes";
+  $('#plist').innerHTML = ps.map(p => `<li class="${p.online ? '' : 'off'}">${av(p)}<div><b>${esc(p.name)}</b>${p.id === myId ? ' <span class="you">toi</span>' : ''}${p.id === S.host ? ' <span class="hosttag">hôte</span>' : ''}<small>${sub(p)}</small></div></li>`).join('');
+  $('#likesCard').hidden = grp; $('#groupCard').hidden = !grp;
+  renderLikes(); renderGroup(); renderSettings();
+  const online = ps.filter(p => p.online);
+  let ok, note;
+  if (grp){
+    const noHandle = online.filter(p => !p.handle).length;
+    ok = online.length >= 2 && !!g && g.count > 0;
+    note = online.length < 2 ? 'Invite au moins un ami pour commencer.' :
+      !g ? 'Dépose ton export TikTok et choisis la discussion du groupe.' :
+      !g.count ? 'Aucune vidéo envoyée dans ce groupe pendant cette période : élargis-la.' :
+      noHandle > 1 ? `${noHandle} joueurs n'ont pas encore choisi leur pseudo du groupe (facultatif).` :
+      noHandle ? "1 joueur n'a pas encore choisi son pseudo du groupe (facultatif)." : 'Tout le monde est prêt !';
+  } else {
+    const noLikes = online.filter(p => !p.count).length;
+    ok = online.length >= 2 && online.some(p => p.count > 0);
+    note = online.length < 2 ? 'Invite au moins un ami pour commencer.' :
+      !ok ? "Personne n'a de like dans cette période : élargis-la ou dépose un export." :
+      noLikes ? `${noLikes} joueur${noLikes > 1 ? 's' : ''} sans like dans la période : ${noLikes > 1 ? 'ils pourront' : 'il ou elle pourra'} deviner, mais aucune de ${noLikes > 1 ? 'leurs' : 'ses'} vidéos ne sortira.` :
+      'Tout le monde est prêt !';
+  }
+  $('#startBtn').hidden = !isHost; $('#startBtn').disabled = !ok || S.phase === 'collect';
+  $('#startNote').textContent = isHost ? note : "C'est l'hôte qui lance la partie.";
+  $('#collectVeil').hidden = S.phase !== 'collect';
+}
+function renderLikes(){
+  const exp = likes.filter(l => !l[2]), quick = likes.filter(l => l[2]);
+  let min = Infinity, max = 0;
+  for (const l of exp) if (l[1] > 0){ if (l[1] < min) min = l[1]; if (l[1] > max) max = l[1]; }
+  const c = S ? eligible(S.settings).length : null, parts = [];
+  if (exp.length) parts.push(`${nf(exp.length)} like${exp.length > 1 ? 's' : ''} de l'export`);
+  if (quick.length) parts.push(`${nf(quick.length)} vidéo${quick.length > 1 ? 's' : ''} ajoutée${quick.length > 1 ? 's' : ''} à la main`);
+  $('#likesStatus').innerHTML = !likes.length ? '<p class="small">Aucune vidéo pour l\'instant. Choisis une méthode :</p>' :
+    `<p class="okline"><b>✓ ${esc(parts.join(' + '))}</b></p><p class="small">${max ? `Export du ${esc(fmtDate(min))} au ${esc(fmtDate(max))}` : ''}${max && c != null ? ' · ' : ''}${c != null ? `<b>${nf(c)}</b> pouvant sortir avec la période choisie` : ''}</p><button class="linkbtn" id="clearLikes">Tout effacer de cet appareil</button>`;
+  for (const b of $('#srcSeg').children) b.setAttribute('aria-pressed', String(b.dataset.s === src));
+  $('#quickBox').hidden = src !== 'quick'; $('#exportBox').hidden = src !== 'export';
+  $('#quickList').innerHTML = quick.map((l, i) => `<li><span>${esc(l[3] || `Vidéo ${quick.length - i}` + (/^\d+$/.test(l[0]) ? '' : ' (s\'ouvrira dans TikTok)'))}</span><button type="button" class="x" data-rm="${esc(l[0])}" aria-label="Retirer cette vidéo">×</button></li>`).join('');
+  $('#dropTitle').textContent = exp.length ? 'Remplacer par un autre export' : 'Dépose ton export TikTok (.zip)';
+}
+function renderGroup(){
+  const g = S.group, names = Object.keys(chats).sort((x, y) => chats[y].length - chats[x].length);
+  $('#groupHost').hidden = !isHost;
+  if (isHost){
+    const sel = $('#chatIn'), key = names.map(n => n + chats[n].length).join('\u0001');
+    $('#chatPick').hidden = !names.length;
+    if (sel.dataset.k !== key){
+      sel.dataset.k = key;
+      sel.innerHTML = names.map(n => { const l = chats[n], m = new Set(l.map(x => x[2])).size; return `<option value="${esc(n)}">${esc(n)} · ${m} membre${m > 1 ? 's' : ''} · ${nf(l.length)} vidéo${l.length > 1 ? 's' : ''}</option>`; }).join('');
+    }
+    if (document.activeElement !== sel) sel.value = S.settings.chat || '';
+    sel.disabled = S.phase !== 'lobby';
+    $('#dropTitle2').textContent = names.length ? 'Remplacer par un autre export' : 'Dépose ton export TikTok';
+  }
+  $('#groupStatus').innerHTML = g ?
+    `<p class="okline"><b>✓ ${esc(g.name)}</b></p><p class="small">${g.members.length} membre${g.members.length > 1 ? 's ont' : ' a'} partagé des vidéos · ${nf(g.total)} vidéo${g.total > 1 ? 's' : ''} au total · <b>${nf(g.count)}</b> dans la période choisie</p>` :
+    `<p class="small">${isHost ? (names.length ? 'Choisis la discussion du groupe ci-dessous.' : "Aucun groupe chargé. Dépose ton export TikTok : il contient les messages de tes discussions.") : "L'hôte n'a pas encore choisi le groupe. Tu n'as rien à déposer dans ce mode."}</p>`;
+  $('#whoBox').hidden = !g;
+  if (g){
+    const sel = $('#meIn'), key = g.members.join('\u0001');
+    if (sel.dataset.k !== key){
+      sel.dataset.k = key;
+      sel.innerHTML = '<option value="">Je ne dis pas / je ne suis pas dedans</option>' + g.members.map(h => `<option value="${esc(h)}">@${esc(h)}</option>`).join('');
+    }
+    const me = S.players.find(p => p.id === myId);
+    if (document.activeElement !== sel) sel.value = (me && me.handle) || '';
+    sel.disabled = S.phase !== 'lobby';
+  }
+}
+function renderSettings(){
+  const st = S.settings, can = isHost && S.phase === 'lobby', grp = st.mode === 'group';
+  $('#setWho').textContent = can ? '' : "(choisis par l'hôte)";
+  for (const b of $('#modeSeg').children){ b.setAttribute('aria-pressed', String(b.dataset.m === (grp ? 'group' : 'likes'))); b.disabled = !can; }
+  $('#modeTxt').textContent = grp ? "On devine qui a envoyé chaque vidéo dans un groupe de discussion TikTok. Seul l'hôte dépose son export." : 'On devine qui a liké chaque vidéo. Chaque joueur ajoute ses likes : quelques liens collés, ou son export TikTok.';
+  $('#periodLbl').textContent = grp ? 'Ne garder que les vidéos envoyées sur…' : 'Ne garder que les likes de…';
+  for (const b of $('#periodSeg').children){ b.setAttribute('aria-pressed', String(b.dataset.p === st.period)); b.disabled = !can; }
+  $('#customRow').hidden = st.period !== 'custom';
+  for (const [el, v] of [[$('#fromIn'), st.from || ''], [$('#toIn'), st.to || ''], [$('#roundsIn'), String(st.rounds)], [$('#timeIn'), String(st.time)]]){
+    if (document.activeElement !== el) el.value = v;
+    el.disabled = !can;
+  }
+  $('#periodTxt').textContent = periodText(st);
+}
+function renderGame(){
+  const r = S.round; if (!r) return;
+  $('#roundNo').textContent = `Manche ${r.n}/${r.total}`;
+  if (shownVid !== r.vid){
+    shownVid = r.vid;
+    if (/^\d{8,25}$/.test(r.vid)){
+      $('#vidBox').innerHTML = `<iframe src="https://www.tiktok.com/player/v1/${r.vid}?autoplay=1&loop=1&rel=0&music_info=1&description=1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Vidéo TikTok à deviner"></iframe>`;
+      $('#vidLink').href = `https://m.tiktok.com/v/${r.vid}.html`; $('#vidLink').hidden = false;
+    } else {
+      const ok = SHORT_RE.test(r.vid);
+      $('#vidBox').innerHTML = `<div class="novid"><p>Cette vidéo ne peut pas s'afficher ici.</p>${ok ? `<a class="btn pri" href="${esc(r.vid)}" target="_blank" rel="noopener">Ouvrir la vidéo dans TikTok ↗</a><p class="small">Regarde-la, puis reviens voter.</p>` : ''}</div>`;
+      $('#vidLink').hidden = true;
+    }
+  }
+  const play = S.phase === 'round';
+  $('#playPanel').hidden = !play; $('#revealPanel').hidden = play;
+  $('#game').classList.toggle('revealing', !play);
+  if (play){
+    const voted = new Set(r.voted), done = !!myVote || voted.has(myId), grp = S.settings.mode === 'group';
+    $('#playTitle').textContent = grp ? 'Qui a envoyé cette vidéo dans le groupe ?' : 'Qui a liké cette vidéo ?';
+    $('#psst').textContent = (grp ? "Psst… c'est toi qui l'as envoyée 🤫" : "Psst… c'est ton like 🤫") + ' Vote quand même pour ne pas te griller : ton vote ne compte pas.';
+    $('#psst').hidden = !r.mine;
+    const choices = grp ? ((S.group && S.group.members) || []).map(h => Object.assign(handleP(h), {id: h, label: '@' + h})) : S.players.map(p => Object.assign({}, p, {label: p.name, who: ''}));
+    $('#votes').innerHTML = choices.map(c => `<button class="vote${myVote === c.id ? ' picked' : ''}" data-vote="${esc(c.id)}"${done ? ' disabled' : ''}>${av(c)}<span>${esc(c.label)}${c.who ? `<small>${esc(c.who)}</small>` : ''}</span></button>`).join('');
+    $('#votedRow').innerHTML = '<span class="small">Votes :</span>' + S.players.filter(p => p.online).map(p => av({...p}, 'sm' + (voted.has(p.id) ? ' done' : ''))).join('');
+    const waiting = S.players.filter(p => p.online && !voted.has(p.id));
+    $('#votedTxt').textContent = !waiting.length ? 'Tout le monde a voté !' : done ? `En attente de ${waiting.map(p => p.name).join(', ')}…` : grp ? 'Touche le pseudo de la personne qui a envoyé la vidéo.' : 'Touche le nom de la personne qui a liké.';
+    $('#hostPlay').hidden = !isHost;
+    startTick();
+  } else {
+    stopTick(); $('#timerBar').style.width = '0%'; $('#timerTxt').textContent = ''; $('#game').classList.remove('hurry');
+    renderReveal(r);
+  }
+}
+function renderReveal(r){
+  const grp = S.settings.mode === 'group';
+  const byId = id => S.players.find(p => p.id === id);
+  const owners = S.players.filter(p => grp ? p.handle === r.owner : p.id === r.owner);
+  const card = grp ? Object.assign(handleP(r.owner), {title: '@' + r.owner}) :
+    owners[0] ? Object.assign({}, owners[0], {title: owners[0].name}) : {name: '?', color: '#888888', title: 'Un joueur parti'};
+  const when = r.m ? 'Vidéo ajoutée à la main (pas de date de like)' : r.t ? `${grp ? 'Envoyée' : 'Liké'} le ${fmtDate(r.t)} · ${ago(r.t)}` : (grp ? "Date d'envoi inconnue" : 'Date du like inconnue');
+  $('#answer').innerHTML = `${av(card, 'xl')}<div><p class="lbl">C'était…</p><h2>${esc(card.title)} !</h2>${grp && card.who ? `<p class="small">Dans la partie : ${esc(card.who)}</p>` : ''}<p class="small">${esc(when)}</p></div>`;
+  const label = id => grp ? '@' + id : ((byId(id) || {}).name || '?');
+  const rows = S.players.filter(p => !owners.includes(p)).map(p => {
+    const ch = r.votes[p.id], ok = ch === r.owner;
+    return `<li class="${ok ? 'ok' : 'ko'}">${av(p, 'sm')}<span><b>${esc(p.name)}</b> → ${ch ? esc(label(ch)) : 'pas de vote'}</span><em>${ok ? '+' + (r.gains[p.id] || 0) : '✗'}</em></li>`;
+  });
+  for (const o of owners) if (r.gains[o.id]) rows.push(`<li class="ok">${av(o, 'sm')}<span>Personne n'a trouvé <b>${esc(o.name)}</b></span><em>+${r.gains[o.id]}</em></li>`);
+  $('#results').innerHTML = rows.join('');
+  $('#board').innerHTML = boardHtml();
+  const last = r.n >= r.total;
+  $('#nextBtn').hidden = !isHost; $('#nextBtn').textContent = last ? 'Voir le classement final' : 'Manche suivante';
+  $('#waitNext').textContent = isHost ? '' : "L'hôte lance la suite…";
+}
+function boardHtml(){
+  return [...S.players].sort((a, b) => b.score - a.score).map(p => `<li class="${p.online ? '' : 'off'}">${av(p, 'sm')}<span>${esc(p.name)}${p.id === myId ? ' <span class="you">toi</span>' : ''}</span><em>${nf(p.score)} pts${p.gain && S.phase === 'reveal' ? `<span class="plus">+${p.gain}</span>` : ''}</em></li>`).join('');
+}
+function renderEnd(){
+  const ps = [...S.players].sort((a, b) => b.score - a.score);
+  const tie = ps[1] && ps[1].score === ps[0].score;
+  $('#winner').textContent = !ps.length ? 'Fin de partie' : tie ? 'Égalité au sommet !' : `${ps[0].name} gagne !`;
+  const order = [ps[1], ps[0], ps[2]];
+  $('#podium').innerHTML = order.map((p, i) => p ? `<div class="pod">${av(p, i === 1 ? 'xl' : '')}<b>${esc(p.name)}</b><span class="small">${nf(p.score)} pts</span><div class="blk">${[2,1,3][i]}</div></div>` : '<div class="pod"></div>').join('');
+  $('#finalBoard').innerHTML = boardHtml();
+  $('#endHost').hidden = !isHost;
+  $('#endWait').textContent = isHost ? '' : "L'hôte peut relancer une partie.";
+}
+function startTick(){ if (!tick){ tick = setInterval(updTimer, 100); } updTimer(); }
+function stopTick(){ clearInterval(tick); tick = null; }
+function updTimer(){
+  if (!S || S.phase !== 'round' || !S.round) return;
+  const T = (+S.round.time || 20) * 1000, left = Math.max(0, deadline - Date.now());
+  $('#timerBar').style.width = (left / T * 100).toFixed(1) + '%';
+  $('#timerTxt').textContent = Math.ceil(left / 1000) + ' s';
+  $('#game').classList.toggle('hurry', left < 5000);
+}
+
+/* ---------- chargement des likes ---------- */
+async function loadFile(f){
+  if (!f) return;
+  $('#likesStatus').innerHTML = $('#groupStatus').innerHTML = '<p class="small">Lecture du fichier…</p>';
+  try{
+    const got = await readExport(f);
+    const nChats = Object.keys(got.chats).length, nSent = Object.values(got.chats).reduce((s, l) => s + l.length, 0);
+    if (!got.likes.length && !nChats) toast("Aucun like ni vidéo partagée trouvés dans ce fichier. Il faut l'export de données TikTok.");
+    else {
+      if (got.likes.length){ const ids = new Set(got.likes.map(l => l[0])); likes = got.likes.concat(likes.filter(l => l[2] && !ids.has(l[0]))); store.set('qal-likes', likes); }
+      if (nChats){ chats = got.chats; store.set('qal-chats', chats); }
+      const parts = [];
+      if (got.likes.length) parts.push(`${nf(got.likes.length)} like${got.likes.length > 1 ? 's' : ''}`);
+      if (nChats) parts.push(`${nf(nSent)} vidéo${nSent > 1 ? 's' : ''} partagée${nSent > 1 ? 's' : ''} dans ${nChats} discussion${nChats > 1 ? 's' : ''}`);
+      toast(parts.join(' et ') + (got.likes.length ? ' chargés !' : ' chargées !'));
+      if (isHost && H && nChats && H.settings.mode === 'group' && !groupList()) setSetting('chat', bestChat());
+    }
+  }catch(e){ console.error(e); toast(e.message === 'jszip' ? 'Le lecteur de .zip ne s\'est pas chargé : dézippe et dépose le fichier .json.' : "Fichier illisible. Dépose le .zip ou le .json de l'export TikTok."); }
+  $('#fileIn').value = ''; $('#fileIn2').value = '';
+  if (S){ reportCount(); if (isHost && H) broadcast(); else render(); } else renderLikes();
+}
+/* liens collés : complets, ou courts (vm.tiktok.com) copiés depuis l'appli */
+async function oembed(u){
+  try{
+    const r = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u));
+    if (!r.ok) return null;
+    const j = await r.json(), html = String(j.html || '');
+    const id = /^\d{8,25}$/.test(String(j.embed_product_id || '')) ? String(j.embed_product_id) : ((html.match(/player\/v1\/(\d{8,25})/) || html.match(/data-video-id="(\d{8,25})"/) || [])[1] || '');
+    const author = String(j.author_unique_id || j.author_name || '').trim();
+    return {id, title: String(j.title || '').trim() || (author ? 'Vidéo de @' + author : '')};
+  }catch(e){ return null; }
+}
+async function resolveLink(url){
+  const id = vidInText(url);
+  if (id){ const o = await oembed(url); return {id, title: o ? o.title : ''}; }
+  const o = await oembed(url);
+  if (o && o.id) return o;
+  try{
+    const r = await fetch('/api/resolve?u=' + encodeURIComponent(url));
+    if (r.ok){ const j = await r.json(); if (/^\d{8,25}$/.test(String(j.id))){ const o2 = j.url ? await oembed(j.url) : null; return {id: String(j.id), title: o2 ? o2.title : ''}; } }
+  }catch(e){}
+  const clean = url.split(/[?#]/)[0];
+  return SHORT_RE.test(clean) ? {link: clean} : null;
+}
+let adding = false;
+async function addLinks(text){
+  const urls = [...new Set((String(text).match(/https?:\/\/[^\s<>"']*tiktok\.com\/[^\s<>"']*/gi) || []).map(u => u.replace(/^http:/i, 'https:')))];
+  if (!urls.length){ toast('Aucun lien TikTok trouvé. Dans TikTok : Partager → Copier le lien.'); return; }
+  if (adding) return;
+  adding = true; $('#pasteBtn').disabled = $('#manualBtn').disabled = true; $('#pasteBtn').textContent = 'Ajout en cours…';
+  const have = new Set(likes.map(l => l[0])); let n = 0, outside = 0;
+  for (const u of urls.slice(0, 30)){
+    const r = await resolveLink(u); if (!r) continue;
+    const key = r.id || r.link; if (have.has(key)) continue;
+    likes.unshift([key, Date.now(), 1, (r.title || '').slice(0, 90)]); have.add(key); n++;
+    if (!r.id) outside++;
+  }
+  store.set('qal-likes', likes);
+  adding = false; $('#pasteBtn').disabled = $('#manualBtn').disabled = false; $('#pasteBtn').textContent = 'Coller le lien copié';
+  toast(!n ? 'Cette vidéo est déjà dans ta liste.' : `${n} vidéo${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''} !` + (outside ? ` (${outside} s'ouvrir${outside > 1 ? 'ont' : 'a'} dans TikTok au lieu de s'afficher ici)` : ''));
+  if (S){ reportCount(); render(); } else renderLikes();
+}
+
+/* ---------- événements ---------- */
+$('#periodSeg').innerHTML = PERIODS.map(([v, l]) => `<button type="button" data-p="${v}" aria-pressed="false">${l}</button>`).join('');
+$('#periodSeg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) setSetting('period', b.dataset.p); });
+$('#fromIn').addEventListener('change', e => setSetting('from', e.target.value));
+$('#toIn').addEventListener('change', e => setSetting('to', e.target.value));
+$('#roundsIn').addEventListener('change', e => setSetting('rounds', +e.target.value));
+$('#timeIn').addEventListener('change', e => setSetting('time', +e.target.value));
+$('#createBtn').addEventListener('click', createRoom);
+$('#homeForm').addEventListener('submit', e => { e.preventDefault(); joinRoom($('#codeIn').value); });
+$('#nameIn').addEventListener('change', e => { const n = cleanName(e.target.value); if (n){ myName = n; store.set('qal-name', n); } });
+$('#startBtn').addEventListener('click', startGame);
+$('#nextBtn').addEventListener('click', () => { if (isHost && H && H.phase === 'reveal') nextRound(); });
+$('#skipBtn').addEventListener('click', skipRound);
+$('#revealBtn').addEventListener('click', () => endRound());
+$('#againBtn').addEventListener('click', () => { if (isHost && H){ H.phase = 'lobby'; startGame(); } });
+$('#lobbyBtn').addEventListener('click', backToLobby);
+$('#copyBtn').addEventListener('click', async () => {
+  const t = inviteLink() || S.code;
+  try{ await navigator.clipboard.writeText(t); toast(inviteLink() ? 'Lien copié !' : 'Code copié !'); }catch(e){ toast('Copie impossible. Code : ' + S.code); }
+});
+$('#shareBtn').addEventListener('click', async () => {
+  const url = inviteLink(), text = `Viens jouer à « Qui a liké ? » avec moi ! Code : ${S.code}`;
+  if (navigator.share){ try{ await navigator.share(url ? {title: 'Qui a liké ?', text, url} : {title: 'Qui a liké ?', text}); return; }catch(e){ if (e.name === 'AbortError') return; } }
+  try{ await navigator.clipboard.writeText(url ? text + ' ' + url : text); toast('Invitation copiée : colle-la dans ton groupe !'); }catch(e){ toast(text); }
+});
+$('#fileIn').addEventListener('change', e => loadFile(e.target.files[0]));
+$('#fileIn2').addEventListener('change', e => loadFile(e.target.files[0]));
+for (const drop of [$('#drop'), $('#drop2')]){
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+}
+$('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setSetting('mode', b.dataset.m); });
+$('#chatIn').addEventListener('change', e => setSetting('chat', e.target.value));
+$('#meIn').addEventListener('change', e => { if (isHost && H) setHandle(find(myId), e.target.value); else send(hostConn, {type: 'iam', handle: e.target.value}); });
+$('#manualBtn').addEventListener('click', () => { const v = $('#manualIn').value; $('#manualIn').value = ''; addLinks(v); });
+$('#manualIn').addEventListener('paste', () => setTimeout(() => { const v = $('#manualIn').value; if (/tiktok\.com/i.test(v)){ $('#manualIn').value = ''; addLinks(v); } }, 60));
+$('#pasteBtn').addEventListener('click', async () => {
+  let t = '';
+  try{ t = await navigator.clipboard.readText(); }catch(e){}
+  if (/tiktok\.com/i.test(t)) addLinks(t);
+  else { $('#manualIn').focus(); toast(t ? "Ce que tu as copié n'est pas un lien TikTok. Dans TikTok : Partager → Copier le lien." : 'Colle le lien dans la case juste en dessous (appui long → Coller).'); }
+});
+$('#srcSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; src = b.dataset.s; store.set('qal-src', src); renderLikes(); });
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-vote]'); if (v && !v.disabled){ vote(v.dataset.vote); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ likes = likes.filter(l => l[0] !== rm.dataset.rm); store.set('qal-likes', likes); if (S){ reportCount(); render(); } else renderLikes(); return; }
+  if (e.target.closest('#clearLikes')){ likes = []; store.set('qal-likes', []); toast('Likes effacés de cet appareil.'); if (S){ reportCount(); render(); } else renderLikes(); }
+});
+window.addEventListener('beforeunload', e => { if (isHost && H && H.players.length > 1){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- démarrage ---------- */
+$('#nameIn').value = myName;
+const invited = (new URLSearchParams(location.search).get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+if (invited){
+  $('#codeIn').value = invited;
+  const note = $('#inviteNote'); note.hidden = false;
+  note.textContent = `Tu es invité·e à la partie ${invited}. Choisis un pseudo et clique sur « Rejoindre » !`;
+  $('#joinBtn').classList.add('pri'); $('#createBtn').classList.remove('pri');
+}
+render();
+}
+</script>
+</body>
+</html>
