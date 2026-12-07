@@ -102,6 +102,11 @@ details.help ol{margin:4px 0 12px;padding-left:22px}details.help li{margin-botto
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .veil{position:fixed;inset:0;background:rgba(27,23,18,.55);display:grid;place-items:center;z-index:20;padding:20px}
 .veil .card{font:26px "Lilita One",sans-serif;text-align:center}
+.veil .sheet{font:16px Rubik,sans-serif;text-align:left;width:100%;max-width:440px;max-height:85vh;overflow:auto}
+.sheet h2{margin-top:0}
+.sheet .row{margin-top:16px}.sheet .row .btn{flex:1}
+.btn.stop{background:var(--bad);color:#fff}
+#manageBtn{min-height:36px;padding:4px 12px;font-size:14px;flex:none;box-shadow:2px 2px 0 var(--ink)}
 /* partie */
 .gamehead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 .gamehead .disp{font-size:26px;white-space:nowrap}
@@ -304,7 +309,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         <h2>Le groupe</h2>
         <div id="groupStatus"></div>
         <div id="chatPick" hidden><p class="lbl">Choisis le groupe</p><div class="chatlist" id="chatList" role="group" aria-label="Groupes disponibles"></div></div>
-        <div id="whoBox" hidden><label for="meIn">Ton pseudo TikTok dans ce groupe</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour ne pas marquer de points sur tes propres vidéos. Il se remplit tout seul si tu déposes ton export.</p></div>
+        <div id="whoBox" hidden><label for="meIn">Ton pseudo TikTok dans ce groupe</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour le bonus de 250 points quand tu reconnais ta vidéo et que personne d'autre ne trouve. Il se remplit tout seul si tu déposes ton export.</p></div>
         <label class="drop" id="drop2"><input type="file" id="fileIn2" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle2">Dépose ton export TikTok</b><span id="dropSub2">.zip, .json ou .txt</span></label>
         <details class="help"><summary>Comment récupérer les messages du groupe ?</summary>
           <ol>
@@ -364,17 +369,16 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
 <!-- PARTIE -->
 <section id="game" hidden>
-  <div class="gamehead"><span class="disp" id="roundNo"></span><div class="timer" aria-hidden="true"><i id="timerBar"></i></div><span class="timertxt" id="timerTxt"></span></div>
+  <div class="gamehead"><span class="disp" id="roundNo"></span><div class="timer" aria-hidden="true"><i id="timerBar"></i></div><span class="timertxt" id="timerTxt"></span><button type="button" class="btn" id="manageBtn" hidden>Gérer</button></div>
   <div class="gamegrid">
     <div class="phone"><div class="screen" id="vidBox"></div><a id="vidLink" target="_blank" rel="noopener">La vidéo ne charge pas ? Ouvrir sur TikTok ↗</a></div>
     <div class="panel">
       <div id="playPanel">
         <h2 id="playTitle">Qui a liké cette vidéo ?</h2>
-        <p class="psst" id="psst" hidden></p>
         <div class="votes" id="votes"></div>
         <div class="votedrow" id="votedRow"></div>
         <p class="small" id="votedTxt"></p>
-        <div class="hostbar" id="hostPlay" hidden><button class="btn" id="skipBtn">Vidéo indispo ? Passer</button><button class="btn" id="revealBtn">Révéler maintenant</button></div>
+        <div class="hostbar" id="hostPlay" hidden><button class="btn" id="skipBtn">Passer la vidéo</button><button class="btn" id="revealBtn">Révéler maintenant</button></div>
       </div>
       <div id="revealPanel" hidden>
         <div class="answer" id="answer"></div>
@@ -387,6 +391,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     </div>
   </div>
   <div class="veil" id="loadVeil" hidden><div class="card" id="loadTxt">Chargement de la vidéo…</div></div>
+  <div class="veil" id="manageVeil" hidden><div class="card sheet" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <h2 id="manageTitle">Gérer la partie</h2>
+    <p class="small">Touche × pour retirer quelqu'un. Il ne pourra pas revenir dans cette partie.</p>
+    <ul class="plist" id="managePlist"></ul>
+    <div class="row"><button type="button" class="btn stop" id="stopBtn">Arrêter la partie</button><button type="button" class="btn pri" id="manageClose">Fermer</button></div>
+  </div></div>
 </section>
 
 <!-- FIN -->
@@ -415,6 +425,8 @@ const store = {
 const COLORS = ['#ff3e7f','#2f6bff','#00a676','#ff7a00','#8a3ffc','#00a3c4','#d93a3f','#b88400','#d63fbf','#4b5a6b','#6b8e00','#c2185b'];
 const PREFIX = 'quialike-v1-';
 const DAY = 864e5;
+/* bonus du joueur qui reconnaît sa propre vidéo quand personne d'autre ne l'a trouvé */
+const BONUS = 250;
 const PERIODS = [['30','1 mois'],['90','3 mois'],['180','6 mois'],['365','1 an'],['730','2 ans'],['1825','5 ans'],['all','Tout'],['custom','Choisir les dates']];
 const nf = n => Number(n || 0).toLocaleString('fr-FR');
 const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
@@ -745,10 +757,11 @@ function viewFor(pid, g){
   const v = {code: H.code, phase: H.phase, settings: H.settings, host: myId, group: g, loading: H.loading,
     players: H.players.map(p => ({id: p.id, name: p.name, color: p.color, score: p.score, gain: p.gain, online: p.online, count: p.count, total: p.total, handle: p.handle}))};
   const r = H.cur;
-  if (H.phase === 'round') v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes), mine: isOwner(pid, r)};
+  if (H.stopped) v.stopped = true;
+  if (H.phase === 'round') v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes)};
   if (H.phase === 'reveal'){
     const votes = {}; for (const [k, x] of Object.entries(H.votes)) votes[k] = x.choice;
-    v.round = {n: H.n, total: H.rounds.length, vid: r.vid, owner: r.owner, t: r.t, m: r.m, votes, gains: H.gains};
+    v.round = {n: H.n, total: H.rounds.length, vid: r.vid, owner: r.owner, t: r.t, m: r.m, votes, gains: H.gains, bonus: H.bonus || {}};
   }
   return v;
 }
@@ -825,7 +838,10 @@ function kick(id){
   if (H.wait){ H.wait.delete(id); checkSamples(); }
   if (H.phase !== 'lobby'){ H.rounds = H.rounds.filter((r, i) => i < H.n || r.owner !== id); H.spare = H.spare.filter(r => r.owner !== id); delete H.votes[id]; }
   toast(`${p.name} a été retiré·e de la partie.`);
-  sendPhotos(); broadcast();
+  sendPhotos();
+  /* la vidéo en cours était la sienne (mode likes) : plus personne ne peut la trouver, on passe à une autre */
+  if (H.phase === 'round' && !H.busy && H.cur && H.settings.mode !== 'group' && H.cur.owner === id) return swapCur();
+  broadcast();
   if (H.phase === 'round') checkAllVoted();
 }
 function cleanItems(a){
@@ -860,6 +876,7 @@ function startGame(){
   if (!isHost || !H || H.busy) return;
   const online = H.players.filter(p => p.online);
   if (online.length < 2) return toast('Il faut au moins 2 joueurs.');
+  H.stopped = false;
   const k = +H.settings.rounds || 10;
   if (H.settings.mode === 'group'){
     const g = groupInfo(), list = groupList();
@@ -904,7 +921,7 @@ function buildRounds(){
   if (!rounds.length){ H.phase = 'lobby'; toast('Aucune vidéo trouvée dans cette période.'); broadcast(); return; }
   H.rounds = rounds; H.spare = shuffle(spare); H.n = 0;
   for (const p of H.players){ p.score = 0; p.gain = 0; }
-  for (const r of rounds.slice(0, 3)) checkVid(r.vid);
+  warm();
   nextRound();
 }
 /* ---------- vidéos indisponibles ---------- */
@@ -921,84 +938,136 @@ function isBad(d){
   if (/TOO_MANY|NETWORK|TIMEOUT|DECODE|MEDIA|PLAYBACK|AUTOPLAY|UNKNOWN/i.test(type)) return false;
   return /INVALID|UNAVAILABLE|NOT_?FOUND|PRIVATE|DELET|REMOV|REGION|RESTRICT|BAN|AGE|COPYRIGHT/i.test(type) || (code >= 1000 && code < 2000);
 }
-function checkVid(vid){
+/* le lecteur est chargé en lecture auto (muet, hors écran) : une vidéo qui marche envoie « onPlayerReady » en 1 s environ,
+   une vidéo supprimée/privée envoie une erreur avant. On a donc la réponse vite, sans attendre un délai fixe. */
+/* au plus 2 vérifications à la fois (TikTok bloque si on en charge trop d'un coup) ; « urgent » passe devant la file */
+const vq = []; let vrun = 0;
+function pumpVid(){ while (vrun < 2 && vq.length){ vrun++; vq.shift()(); } }
+function checkVid(vid, urgent){
   if (!/^\d{8,25}$/.test(vid)) return Promise.resolve(false);
-  if (vcheck.has(vid)) return vcheck.get(vid);
+  if (vcheck.has(vid)){
+    const i = vq.findIndex(j => j.vid === vid); if (urgent && i > 0) vq.unshift(vq.splice(i, 1)[0]);
+    return vcheck.get(vid);
+  }
   const pr = new Promise(res => {
-    const f = document.createElement('iframe');
-    f.src = `https://www.tiktok.com/player/v1/${vid}?autoplay=0`; f.tabIndex = -1; f.title = 'Vérification'; f.setAttribute('aria-hidden', 'true');
-    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:200px;height:356px;border:0;opacity:0;pointer-events:none';
-    let t = null;
-    const fin = ok => { clearTimeout(t); window.removeEventListener('message', on); f.remove(); vres.set(vid, ok); res(ok); };
-    const on = e => { if (e.source !== f.contentWindow) return; const d = tkMsg(e.data); if (d && isBad(d)) fin(false); };
-    window.addEventListener('message', on); document.body.appendChild(f);
-    t = setTimeout(() => fin(true), 6500);
+    const job = () => {
+      const f = document.createElement('iframe');
+      f.src = `https://www.tiktok.com/player/v1/${vid}?autoplay=1&mute=1&controls=0`; f.tabIndex = -1; f.title = 'Vérification'; f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:fixed;left:-10000px;top:0;width:200px;height:356px;border:0;opacity:0;pointer-events:none';
+      let t = null, grace = null, done = false;
+      const fin = ok => {
+        if (done) return; done = true;
+        clearTimeout(t); clearTimeout(grace); window.removeEventListener('message', on); f.remove();
+        vres.set(vid, ok); res(ok); vrun--; pumpVid();
+      };
+      const on = e => {
+        if (e.source !== f.contentWindow) return;
+        const d = tkMsg(e.data); if (!d) return;
+        if (isBad(d)) fin(false);
+        /* erreur passagère (trop de requêtes, réseau) : on ne sait pas, on garde la vidéo sans attendre */
+        else if (d.type === 'onPlayerError') fin(true);
+        else if (d.type === 'onPlayerReady' && !grace) grace = setTimeout(() => fin(true), 400);
+      };
+      window.addEventListener('message', on); document.body.appendChild(f);
+      t = setTimeout(() => fin(true), 5000);
+    };
+    job.vid = vid;
+    if (urgent) vq.unshift(job); else vq.push(job);
+    pumpVid();
   });
   vcheck.set(vid, pr); return pr;
 }
-function takeSpare(owner){
-  let i = H.spare.findIndex(s => s.owner === owner);
-  if (i < 0 && H.spare.length) i = 0;
-  return i < 0 ? null : H.spare.splice(i, 1)[0];
+/* on teste à l'avance les prochaines vidéos et quelques remplaçantes, pour qu'un remplacement soit immédiat */
+function warm(){
+  if (!H) return;
+  for (const r of H.rounds.slice(H.n, H.n + 2)) checkVid(r.vid);
+  for (const s of H.spare.filter(s => !vres.has(s.vid) || vres.get(s.vid)).slice(0, 2)) checkVid(s.vid);
 }
-async function nextRound(swap){
+/* remplaçante : d'abord une vidéo déjà vérifiée (du même joueur si possible), sinon une pas encore testée ; jamais une vidéo connue comme indisponible */
+function takeSpare(owner){
+  const good = s => vres.get(s.vid) === true, unk = s => !vres.has(s.vid);
+  for (const f of [s => good(s) && s.owner === owner, good, s => unk(s) && s.owner === owner, unk]){
+    const i = H.spare.findIndex(f); if (i >= 0) return H.spare.splice(i, 1)[0];
+  }
+  return null;
+}
+async function nextRound(){
   if (!H || H.busy) return;
-  const room = H; room.busy = true; clearTimeout(room.timer);
+  const room = H, gen = room.gen = (room.gen || 0) + 1; room.busy = true; clearTimeout(room.timer);
+  /* l'écran « Chargement » n'apparaît que si la vérification traîne : un remplacement prêt passe sans rien afficher */
+  const lt = setTimeout(() => { if (H === room && room.gen === gen && room.busy && room.phase !== 'collect'){ room.loading = 'load'; broadcast(); } }, 350);
   while (room.n < room.rounds.length){
     const r = room.rounds[room.n];
-    if (!vres.has(r.vid) && room.phase !== 'collect'){ room.loading = swap ? 'swap' : 'load'; broadcast(); }
-    const ok = await checkVid(r.vid);
-    if (H !== room) return;
+    const ok = await checkVid(r.vid, true);
+    if (H !== room || room.gen !== gen){ clearTimeout(lt); return; }
     if (ok) break;
-    swap = true;
     const sp = takeSpare(r.owner); if (sp) Object.assign(r, sp); else room.rounds.splice(room.n, 1);
   }
+  clearTimeout(lt);
   room.busy = false; room.loading = '';
   if (room.n >= room.rounds.length){ room.phase = 'end'; broadcast(); return; }
-  room.cur = room.rounds[room.n]; room.n++; room.votes = {}; room.gains = {};
+  room.cur = room.rounds[room.n]; room.n++; room.votes = {}; room.gains = {}; room.bonus = {};
   for (const p of room.players) p.gain = 0;
   room.phase = 'round'; const T = (+room.settings.time || 20) * 1000;
   room.deadline = Date.now() + T; room.timer = setTimeout(endRound, T + 250);
   broadcast();
-  for (const r of room.rounds.slice(room.n, room.n + 2)) checkVid(r.vid);
+  warm();
 }
-/* vidéo signalée indisponible en pleine manche : on la remplace et la manche repart à zéro */
-function badVideo(vid){
-  if (!H || H.phase !== 'round' || !H.cur || H.cur.vid !== vid || H.busy) return;
-  vcheck.set(vid, Promise.resolve(false)); vres.set(vid, false);
+/* remplace la vidéo de la manche en cours ; la manche repart à zéro */
+function swapCur(){
   clearTimeout(H.timer);
   H.n--;
   const r = H.rounds[H.n], sp = takeSpare(r.owner);
   if (sp) Object.assign(r, sp); else H.rounds.splice(H.n, 1);
-  nextRound(true);
+  nextRound();
+}
+/* vidéo signalée indisponible en pleine manche : on passe directement à une autre */
+function badVideo(vid){
+  if (!H || H.phase !== 'round' || !H.cur || H.cur.vid !== vid || H.busy) return;
+  vcheck.set(vid, Promise.resolve(false)); vres.set(vid, false);
+  swapCur();
 }
 function onVote(pid, choice){
   const valid = H.settings.mode === 'group' ? (H.members || []).includes(choice) : !!find(choice);
-  if (H.phase !== 'round' || H.loading || H.votes[pid] || !valid) return;
+  if (H.phase !== 'round' || H.busy || H.loading || H.votes[pid] || !valid) return;
   H.votes[pid] = {choice, at: Date.now()};
   broadcast(); checkAllVoted();
 }
 /* dès que tous les joueurs connectés ont voté, on révèle la réponse */
 function checkAllVoted(){
-  if (H.phase === 'round' && !H.loading && H.players.filter(p => p.online).every(p => H.votes[p.id])) endRound();
+  if (H.phase === 'round' && !H.busy && !H.loading && H.players.filter(p => p.online).every(p => H.votes[p.id])) endRound();
 }
+/* bonne réponse : 100 points + jusqu'à 50 pour la rapidité, y compris pour celui qui reconnaît sa propre vidéo.
+   S'il se reconnaît et que personne d'autre n'a trouvé : bonus. */
 function endRound(){
   if (!H || H.phase !== 'round' || H.busy) return;
   clearTimeout(H.timer);
   const r = H.cur, T = (+H.settings.time || 20) * 1000;
-  let guessers = 0, found = 0;
+  let found = 0;
+  H.bonus = {};
   for (const [pid, v] of Object.entries(H.votes)){
-    if (isOwner(pid, r)) continue; guessers++;
-    if (v.choice === r.owner){
-      found++;
-      const g = 100 + Math.round(50 * Math.max(0, Math.min(1, (H.deadline - v.at) / T)));
-      H.gains[pid] = g; const p = find(pid); if (p){ p.score += g; p.gain = g; }
-    }
+    if (v.choice !== r.owner) continue;
+    if (!isOwner(pid, r)) found++;
+    const g = 100 + Math.round(50 * Math.max(0, Math.min(1, (H.deadline - v.at) / T)));
+    H.gains[pid] = g; const p = find(pid); if (p){ p.score += g; p.gain = g; }
   }
-  if (guessers && !found) for (const o of H.players) if (isOwner(o.id, r)){ o.score += 50; o.gain = 50; H.gains[o.id] = 50; }
+  const others = H.players.some(p => p.online && !isOwner(p.id, r));
+  if (others && !found) for (const o of H.players){
+    const v = H.votes[o.id];
+    if (isOwner(o.id, r) && v && v.choice === r.owner){ o.score += BONUS; o.gain += BONUS; H.bonus[o.id] = BONUS; }
+  }
   H.phase = 'reveal'; broadcast();
 }
 function skipRound(){ if (H && H.phase === 'round' && H.cur) badVideo(H.cur.vid); }
+/* l'hôte arrête tout : on affiche le classement tel qu'il est (ou on revient au salon si aucune manche n'a été jouée) */
+function stopGame(){
+  if (!isHost || !H || H.phase === 'lobby' || H.phase === 'end') return;
+  clearTimeout(H.timer); H.gen = (H.gen || 0) + 1;
+  H.busy = false; H.loading = ''; H.wait = null;
+  if (H.phase === 'collect' || !H.cur){ H.phase = 'lobby'; H.cur = null; }
+  else { H.phase = 'end'; H.stopped = true; }
+  broadcast();
+}
 function backToLobby(){
   if (!H || H.busy) return;
   for (const p of H.players) if (!p.online) delete H.photos[p.id];
@@ -1098,6 +1167,7 @@ function vote(choice){
 /* ---------- affichage ---------- */
 let pendingIam = false;
 function applyState(v){
+  if (!isHost && v.stopped && v.phase === 'end' && S && (S.phase === 'round' || S.phase === 'reveal')) toast("L'hôte a arrêté la partie.");
   S = v;
   /* export déposé pendant une manche : le compte est relié dès le retour au salon */
   if (!isHost && pendingIam && v.phase === 'lobby' && hostConn){ pendingIam = false; send(hostConn, {type: 'iam', handle: myHandle}); }
@@ -1114,7 +1184,10 @@ function show(id){ for (const s of ['home','lobby','game','end']) $('#' + s).hid
 function render(){
   document.body.classList.toggle('playing', !!S && S.phase === 'round');
   $('#loadVeil').hidden = !(S && S.loading && (S.phase === 'round' || S.phase === 'reveal'));
-  if (S && S.loading) $('#loadTxt').textContent = S.loading === 'swap' ? 'Vidéo indisponible… on en prend une autre' : 'Chargement de la vidéo…';
+  const inGame = !!S && isHost && (S.phase === 'round' || S.phase === 'reveal');
+  $('#manageBtn').hidden = !inGame;
+  if (!inGame) $('#manageVeil').hidden = true;
+  else if (!$('#manageVeil').hidden) renderManage();
   if (!S){ show('home'); $('#roomTag').hidden = true; stopTick(); return; }
   $('#roomTag').hidden = false; $('#roomTag').textContent = 'Partie ' + S.code;
   if (S.phase === 'lobby' || S.phase === 'collect'){ show('lobby'); stopTick(); renderLobby(); }
@@ -1147,7 +1220,7 @@ function renderLobby(){
     note = online.length < 2 ? 'Invite au moins un ami pour commencer.' :
       !g ? (any ? 'Choisis le groupe dans la liste avant de lancer.' : 'Dépose un export TikTok (le tien ou celui d\'un joueur) pour avoir la liste des groupes.') :
       !g.count ? 'Aucune vidéo envoyée dans ce groupe pendant cette période : élargis-la.' :
-      noHandle ? `${noHandle} joueur${noHandle > 1 ? 's' : ''} sans pseudo du groupe (facultatif : il${noHandle > 1 ? 's' : ''} pourr${noHandle > 1 ? 'ont' : 'a'} marquer des points sur ${noHandle > 1 ? 'leurs' : 'ses'} propres vidéos).` : 'Tout le monde est prêt !';
+      noHandle ? `${noHandle} joueur${noHandle > 1 ? 's' : ''} sans pseudo du groupe (facultatif : sans pseudo, pas de bonus de ${BONUS} points sur ses propres vidéos).` : 'Tout le monde est prêt !';
   } else {
     const noLikes = online.filter(p => !p.count).length;
     ok = online.length >= 2 && online.some(p => p.count > 0);
@@ -1236,8 +1309,6 @@ function renderGame(){
   if (play){
     const voted = new Set(r.voted), done = !!myVote || voted.has(myId), grp = S.settings.mode === 'group';
     $('#playTitle').textContent = grp ? 'Qui a envoyé cette vidéo ?' : 'Qui a liké cette vidéo ?';
-    $('#psst').textContent = (grp ? "Psst… c'est toi qui l'as envoyée 🤫" : "Psst… c'est ton like 🤫") + ' Vote quand même pour ne pas te griller : ton vote ne compte pas.';
-    $('#psst').hidden = !r.mine;
     const choices = grp ? ((S.group && S.group.members) || []).map(h => Object.assign(handleP(h), {id: h, label: '@' + h})) : S.players.map(p => Object.assign({}, p, {label: p.name, who: ''}));
     $('#votes').classList.toggle('many', choices.length > 6);
     $('#votes').innerHTML = choices.map(c => `<button class="vote${myVote === c.id ? ' picked' : ''}" data-vote="${esc(c.id)}"${done ? ' disabled' : ''}>${av(c)}<span>${esc(c.label)}${c.who ? `<small>${esc(c.who)}</small>` : ''}</span></button>`).join('');
@@ -1269,17 +1340,22 @@ function renderReveal(r){
   const when = r.m ? 'Vidéo ajoutée à la main (pas de date de like)' : r.t ? `${grp ? 'Envoyée' : 'Liké'} le ${fmtDate(r.t)} · ${ago(r.t)}` : (grp ? "Date d'envoi inconnue" : 'Date du like inconnue');
   $('#answer').innerHTML = `${av(card, 'xl')}<div><p class="lbl">C'était…</p><h2>${esc(card.title)} !</h2>${grp && card.who ? `<p class="small">Dans la partie : ${esc(card.who)}</p>` : ''}<p class="small">${esc(when)}</p></div>`;
   const label = id => grp ? '@' + id : ((byId(id) || {}).name || '?');
-  const rows = S.players.filter(p => !owners.includes(p)).map(p => {
-    const ch = r.votes[p.id], ok = ch === r.owner;
-    return `<li class="${ok ? 'ok' : 'ko'}">${av(p, 'sm')}<span><b>${esc(p.name)}</b> → ${ch ? esc(label(ch)) : 'pas de vote'}</span><em>${ok ? '+' + (r.gains[p.id] || 0) : '✗'}</em></li>`;
+  const bonus = r.bonus || {};
+  const rows = owners.concat(S.players.filter(p => !owners.includes(p))).map(p => {
+    const ch = r.votes[p.id], ok = ch === r.owner, own = owners.includes(p);
+    const tag = own ? ` <span class="you">${ok ? 's\'est reconnu·e' : 'sa vidéo'}</span>` : '';
+    return `<li class="${ok ? 'ok' : 'ko'}">${av(p, 'sm')}<span><b>${esc(p.name)}</b>${tag} → ${ch ? esc(label(ch)) : 'pas de vote'}</span><em>${ok ? '+' + (r.gains[p.id] || 0) : '✗'}</em></li>`;
   });
-  for (const o of owners) if (r.gains[o.id]) rows.push(`<li class="ok">${av(o, 'sm')}<span>Personne n'a trouvé <b>${esc(o.name)}</b></span><em>+${r.gains[o.id]}</em></li>`);
+  for (const o of owners) if (bonus[o.id]) rows.push(`<li class="ok">${av(o, 'sm')}<span>Personne d'autre n'a trouvé <b>${esc(o.name)}</b> : bonus !</span><em>+${bonus[o.id]}</em></li>`);
   $('#results').innerHTML = rows.join('');
   $('#board').innerHTML = boardHtml();
   const last = r.n >= r.total;
   $('#nextBtn').hidden = !isHost; $('#nextBtn').textContent = last ? 'Voir le classement final' : 'Manche suivante';
   $('#nextBtn').disabled = !!S.loading;
   $('#waitNext').textContent = isHost ? '' : "L'hôte lance la suite…";
+}
+function renderManage(){
+  $('#managePlist').innerHTML = S.players.map(p => `<li class="${p.online ? '' : 'off'}">${av(p)}<div><b>${esc(p.name)}</b>${p.id === myId ? ' <span class="you">toi</span>' : ''}<small>${nf(p.score)} pts${p.online ? '' : ' · déconnecté·e'}</small></div>${p.id !== myId ? `<button type="button" class="x" data-kick="${esc(p.id)}" aria-label="Retirer ${esc(p.name)} de la partie" title="Retirer de la partie">×</button>` : ''}</li>`).join('');
 }
 function boardHtml(){
   return [...S.players].sort((a, b) => b.score - a.score).map(p => `<li class="${p.online ? '' : 'off'}">${av(p, 'sm')}<span>${esc(p.name)}${p.id === myId ? ' <span class="you">toi</span>' : ''}</span><em>${nf(p.score)} pts${p.gain && S.phase === 'reveal' ? `<span class="plus">+${p.gain}</span>` : ''}</em></li>`).join('');
@@ -1405,6 +1481,11 @@ $('#skipBtn').addEventListener('click', skipRound);
 $('#revealBtn').addEventListener('click', () => endRound());
 $('#againBtn').addEventListener('click', () => { if (isHost && H && !H.busy){ H.phase = 'lobby'; startGame(); } });
 $('#lobbyBtn').addEventListener('click', backToLobby);
+$('#manageBtn').addEventListener('click', () => { renderManage(); $('#manageVeil').hidden = false; $('#manageClose').focus(); });
+$('#manageClose').addEventListener('click', () => { $('#manageVeil').hidden = true; });
+$('#manageVeil').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#manageVeil').hidden) $('#manageVeil').hidden = true; });
+$('#stopBtn').addEventListener('click', () => { if (confirm('Arrêter la partie maintenant ? Le classement actuel sera affiché.')){ $('#manageVeil').hidden = true; stopGame(); } });
 $('#copyBtn').addEventListener('click', async () => {
   const t = inviteLink() || S.code;
   try{ await navigator.clipboard.writeText(t); toast(inviteLink() ? 'Lien copié !' : 'Code copié !'); }catch(e){ toast('Copie impossible. Code : ' + S.code); }
