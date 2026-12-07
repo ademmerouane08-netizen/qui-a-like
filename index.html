@@ -71,6 +71,18 @@ textarea{min-height:110px;resize:vertical}
 .av{width:42px;height:42px;border-radius:50%;background:var(--c,#888);border:2.5px solid var(--ink);display:inline-grid;place-items:center;color:#fff;font:21px "Lilita One",sans-serif;flex:none;text-shadow:0 1px 0 rgba(0,0,0,.3)}
 .av.xl{width:76px;height:76px;font-size:40px}
 .av.sm{width:30px;height:30px;font-size:15px;border-width:2px}
+.av{overflow:hidden;position:relative}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.plist li>div{flex:1}
+.photorow{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px;padding-top:12px;border-top:1.5px dashed rgba(27,23,18,.3)}
+label.btn{display:inline-flex;align-items:center;margin:0;position:relative;overflow:hidden}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+label.btn:focus-within{outline:3px solid #2f6bff;outline-offset:3px}
+.chatlist{display:grid;gap:8px;max-height:340px;overflow:auto;margin:8px 0 14px;padding:2px 4px 4px 2px}
+.chatopt{display:block;width:100%;text-align:left;padding:10px 14px;border:var(--line);border-radius:14px;background:#fff;color:var(--ink);font:500 15px Rubik,sans-serif;cursor:pointer}
+.chatopt b{display:block;font-size:16px;overflow-wrap:anywhere}
+.chatopt span{font-size:13px;color:var(--mute)}
+.chatopt[aria-pressed=true]{background:var(--ink);color:var(--bg)}.chatopt[aria-pressed=true] span{color:#e9dfc8}
+.chatopt:disabled{cursor:default}.chatopt:disabled:not([aria-pressed=true]){opacity:.5}
 .drop{position:relative;display:grid;place-items:center;gap:2px;padding:22px 16px;border:2.5px dashed var(--ink);border-radius:16px;background:#fff;cursor:pointer;text-align:center;margin:12px 0;font-weight:400}
 .drop b{font-size:18px}.drop span{font-size:14px;color:var(--mute)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
@@ -156,6 +168,29 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 @media(max-width:860px){.lobbygrid{grid-template-columns:1fr}}
 @media(max-width:760px){.gamegrid{grid-template-columns:1fr;justify-items:center}.gamegrid>.panel{width:100%}.screen{height:min(50vh,520px)}.gamegrid{gap:16px}}
 @media(max-width:600px){.custom,.two{grid-template-columns:1fr}.card{padding:16px}.votes{grid-template-columns:1fr 1fr}.vote{font-size:15px;gap:8px;padding:8px}.vote .av{width:34px;height:34px;font-size:17px}.gamehead .disp{font-size:21px}}
+/* téléphone : la vidéo et les votes tiennent sur un seul écran */
+@media(max-width:760px){
+  body.playing .top{display:none}
+  body.playing .wrap{padding:8px 10px 0}
+  #game.playmode .gamehead{margin-bottom:8px}
+  #game.playmode .gamegrid{gap:8px}
+  #game.playmode .phone{padding:6px 6px 0;border-radius:22px}
+  #game.playmode .screen{height:var(--vidh,46vh);border-radius:16px}
+  #game.playmode .phone a{font-size:12px;padding:3px 8px 4px;min-height:0}
+  #game.playmode #playTitle{font-size:20px;margin-bottom:6px}
+  #game.playmode .psst{font-size:13px;padding:6px 10px;margin-bottom:6px}
+  #game.playmode .votes{gap:8px;margin:0 0 6px;max-height:34vh;overflow:auto;padding:2px 4px 4px 2px}
+  #game.playmode .votes.many{grid-template-columns:1fr 1fr 1fr}
+  #game.playmode .vote{min-height:46px;padding:6px 8px;font-size:15px;box-shadow:2px 2px 0 var(--ink)}
+  #game.playmode .votes.many .vote{font-size:13px;gap:6px;padding:6px}
+  #game.playmode .vote .av{width:30px;height:30px;font-size:15px}
+  #game.playmode #votedTxt{display:none}
+  #game.playmode .votedrow{margin:0}
+  #game.playmode .hostbar{margin-top:6px;padding-top:6px;gap:8px;flex-wrap:nowrap}
+  #game.playmode .hostbar .btn{min-height:40px;font-size:14px;padding:6px 10px;flex:1}
+  #game.revealing .gamegrid>.panel{order:-1}
+  #game.revealing .screen{height:min(34vh,300px)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -238,7 +273,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   </form>
   <ol class="steps">
     <li><b>Crée la partie</b> et envoie le lien à tes amis.</li>
-    <li><b>Chacun ajoute ses likes</b> en 1 minute en collant quelques liens, ou avec l'export complet de TikTok. En mode groupe, seul l'hôte dépose son export.</li>
+    <li><b>Chacun ajoute ses likes</b> en 1 minute en collant quelques liens, ou avec l'export complet de TikTok. En mode groupe, un seul export suffit, et chacun peut déposer le sien pour lier son compte.</li>
     <li><b>Choisis la période</b> (le mois dernier, l'année, tout…) puis devinez qui a liké chaque vidéo.</li>
   </ol>
 </section>
@@ -256,6 +291,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <div class="card">
         <h2>Joueurs <span id="pCount"></span></h2>
         <ul class="plist" id="plist"></ul>
+        <div class="photorow"><span id="myAv"></span><label class="btn" id="photoLbl"><input type="file" id="photoIn" accept="image/*"><span id="photoTxt">Ajouter ta photo</span></label><button type="button" class="linkbtn" id="photoRm" hidden>Retirer la photo</button></div>
       </div>
     </div>
     <div>
@@ -267,19 +303,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <div class="card" id="groupCard" hidden>
         <h2>Le groupe</h2>
         <div id="groupStatus"></div>
-        <div id="groupHost">
-          <div id="chatPick" hidden><label for="chatIn">Discussion à utiliser</label><select id="chatIn"></select></div>
-          <label class="drop" id="drop2"><input type="file" id="fileIn2" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle2">Dépose ton export TikTok</b><span>Celui d'une seule personne du groupe suffit · .zip, .json ou .txt</span></label>
-          <details class="help"><summary>Comment récupérer les messages du groupe ?</summary>
-            <ol>
-              <li>Seul l'hôte a besoin de le faire, s'il fait partie du groupe : son export contient les messages de tout le monde.</li>
-              <li><a class="btn" href="https://www.tiktok.com/setting/download-your-data" target="_blank" rel="noopener">Ouvrir « Télécharger tes données » sur TikTok ↗</a><br><span class="small">Ou dans l'appli : Profil → ☰ → Paramètres et confidentialité → Compte → Télécharger tes données.</span></li>
-              <li>Format <b>JSON</b>, et vérifie que les <b>messages directs</b> sont inclus (prends toutes les données dans le doute), puis <b>Demander les données</b>.</li>
-              <li>Dépose le .zip ici. Seuls les liens de vidéos et le pseudo de qui les a envoyés sont gardés : le texte des messages n'est jamais gardé ni envoyé.</li>
-            </ol>
-          </details>
-        </div>
-        <div id="whoBox" hidden><label for="meIn">Qui es-tu dans le groupe ?</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour ne pas marquer de points sur tes propres vidéos.</p></div>
+        <div id="chatPick" hidden><p class="lbl">Choisis le groupe</p><div class="chatlist" id="chatList" role="group" aria-label="Groupes disponibles"></div></div>
+        <div id="whoBox" hidden><label for="meIn">Ton pseudo TikTok dans ce groupe</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour ne pas marquer de points sur tes propres vidéos. Il se remplit tout seul si tu déposes ton export.</p></div>
+        <label class="drop" id="drop2"><input type="file" id="fileIn2" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle2">Dépose ton export TikTok</b><span id="dropSub2">.zip, .json ou .txt</span></label>
+        <details class="help"><summary>Comment récupérer les messages du groupe ?</summary>
+          <ol>
+            <li>Un seul export suffit pour jouer. Mais chaque joueur peut déposer le sien : ça relie son compte TikTok à la partie et ajoute ses groupes à la liste.</li>
+            <li><a class="btn" href="https://www.tiktok.com/setting/download-your-data" target="_blank" rel="noopener">Ouvrir « Télécharger tes données » sur TikTok ↗</a><br><span class="small">Ou dans l'appli : Profil → ☰ → Paramètres et confidentialité → Compte → Télécharger tes données.</span></li>
+            <li>Format <b>JSON</b>, et vérifie que les <b>messages directs</b> sont inclus (prends toutes les données dans le doute), puis <b>Demander les données</b>.</li>
+            <li>Dépose le .zip ici. Seuls les liens de vidéos des groupes et le pseudo de qui les a envoyés sont partagés : le texte des messages n'est jamais gardé ni envoyé.</li>
+          </ol>
+        </details>
       </div>
       <div class="card" id="likesCard">
         <h2>Tes likes</h2>
@@ -352,6 +386,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       </div>
     </div>
   </div>
+  <div class="veil" id="loadVeil" hidden><div class="card" id="loadTxt">Chargement de la vidéo…</div></div>
 </section>
 
 <!-- FIN -->
@@ -398,6 +433,14 @@ let likes = store.get('qal-likes', []); if (!Array.isArray(likes)) likes = [];
 let src = store.get('qal-src', likes.some(l => !l[2]) ? 'export' : 'quick');
 let chats = store.get('qal-chats', {}); if (!chats || typeof chats !== 'object' || Array.isArray(chats)) chats = {};
 let myName = store.get('qal-name', '');
+/* identifiant propre à cet onglet : sert à reconnaître un joueur qui revient, sans créer de doublon */
+const ss = {
+  get(k){ try{ return sessionStorage.getItem(k) || ''; }catch(e){ return ''; } },
+  set(k, v){ try{ if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); }catch(e){} }
+};
+const CID = ss.get('qal-cid') || (() => { const c = 'c' + Math.random().toString(36).slice(2, 12); ss.set('qal-cid', c); return c; })();
+let myPhoto = store.get('qal-photo', ''), myHandle = store.get('qal-me', '');
+let PHOTOS = Object.create(null);
 let peer = null, isHost = false, myId = null, hostConn = null, S = null, H = null;
 let lastSetKey = '', deadline = 0, shownVid = '', tick = null, myVote = null, voteRound = 0, joinTimer = null;
 const conns = new Map();
@@ -497,9 +540,28 @@ function chatsFromTxt(txt, fname, chats){
     if (!line.trim()) blk = {};
   }
 }
+/* pseudo TikTok du propriétaire de l'export : rubrique Profil, sinon celui qui apparaît dans le plus de discussions */
+function meFromJson(root){
+  let found = '';
+  const walk = (o, inProf, d) => {
+    if (found || !o || typeof o !== 'object' || d > 8) return;
+    for (const [k, v] of Object.entries(o)){
+      const kk = k.toLowerCase().replace(/[^a-z]/g, '');
+      if (inProf && typeof v === 'string' && (kk === 'username' || kk === 'uniqueid') && /^@?[A-Za-z0-9._]{2,40}$/.test(v.trim())){ found = v.trim(); return; }
+      if (v && typeof v === 'object') walk(v, inProf || /profile/.test(kk), d + 1);
+    }
+  };
+  walk(root, false, 0); return found;
+}
+function guessMe(ch){
+  const cnt = new Map();
+  for (const l of Object.values(ch)) for (const f of new Set(l.map(x => x[2]))) cnt.set(f, (cnt.get(f) || 0) + 1);
+  const top = [...cnt].sort((a, b) => b[1] - a[1]);
+  return top[0] && top[0][1] >= 2 && (!top[1] || top[0][1] > top[1][1]) ? top[0][0] : '';
+}
 async function readExport(file){
-  const name = file.name.toLowerCase(); let out = []; const ch = {};
-  const doJson = txt => { const j = JSON.parse(txt); out.push(...fromJson(j)); chatsFromJson(j, ch); };
+  const name = file.name.toLowerCase(); let out = []; const ch = {}; let me = '';
+  const doJson = txt => { const j = JSON.parse(txt); out.push(...fromJson(j)); chatsFromJson(j, ch); me = me || meFromJson(j); };
   if (name.endsWith('.zip')){
     if (!window.JSZip) throw new Error('jszip');
     const zip = await JSZip.loadAsync(file);
@@ -508,6 +570,7 @@ async function readExport(file){
       const n = f.name.toLowerCase(), base = n.split('/').pop();
       if (n.endsWith('.json')){ try{ doJson(await f.async('string')); }catch(e){} }
       else if (n.endsWith('.txt') && /like/.test(base)) out.push(...fromTxt(await f.async('string')));
+      else if (n.endsWith('.txt') && /profile/.test(n)){ const m = (await f.async('string')).match(/user\s*name\s*:\s*@?([A-Za-z0-9._]{2,40})/i); if (m) me = me || m[1]; }
       else if (n.endsWith('.txt') && /chat|message|direct/.test(n)) chatsFromTxt(await f.async('string'), f.name.split('/').pop(), ch);
     }
   } else {
@@ -522,7 +585,7 @@ async function readExport(file){
     for (const it of list){ const o = m.get(it[0]); if (!o || (it[1] && it[1] < o[1])) m.set(it[0], it); }
     if (m.size) chatsOut[n] = [...m.values()].sort((a, b) => b[1] - a[1]);
   }
-  return {likes: [...map.values()].sort((a, b) => b[1] - a[1]), chats: chatsOut};
+  return {likes: [...map.values()].sort((a, b) => b[1] - a[1]), chats: chatsOut, me: cleanHandle(me) || guessMe(ch)};
 }
 
 /* ---------- période ---------- */
@@ -537,7 +600,9 @@ function windowOf(st){
   const days = parseInt(st.period, 10);
   return isNaN(days) ? [0, Infinity] : [Date.now() - days * DAY, Infinity];
 }
-function eligible(st){ const [a, b] = windowOf(st); return likes.filter(l => l[2] === 1 || (l[1] >= a && l[1] <= b)); }
+/* seules les vidéos avec un vrai identifiant peuvent s'afficher dans le jeu */
+const playable = l => /^\d{8,25}$/.test(l[0]);
+function eligible(st){ const [a, b] = windowOf(st); return likes.filter(l => playable(l) && (l[2] === 1 || (l[1] >= a && l[1] <= b))); }
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function sample(st, k){ return shuffle(eligible(st)).slice(0, k); }
 function periodText(st){
@@ -553,7 +618,7 @@ function periodText(st){
 function hashStr(s){ let x = 7; for (const ch of String(s)) x = (x * 31 + ch.codePointAt(0)) >>> 0; return x; }
 function handleP(h){
   const pl = S ? S.players.filter(p => p.handle === h) : [];
-  return {name: h, color: pl[0] ? pl[0].color : COLORS[hashStr(h) % COLORS.length], who: pl.map(p => p.name).join(', ')};
+  return {name: h, color: pl[0] ? pl[0].color : COLORS[hashStr(h) % COLORS.length], who: pl.map(p => p.name).join(', '), pid: pl[0] ? pl[0].id : ''};
 }
 function chatMembers(list){ return [...new Set(list.map(x => x[2]))].sort((x, y) => x.localeCompare(y)); }
 function bestChat(){
@@ -566,10 +631,12 @@ function bestChat(){
 let toastT = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
 function cleanName(n){ return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16); }
+function photoOk(u){ return typeof u === 'string' && u.length < 60000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u); }
 function av(p, cls = ''){
   const c = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#888888';
   const ch = [...String(p.name || '?').trim()][0] || '?';
-  return `<span class="av ${cls}" style="--c:${c}" aria-hidden="true">${esc(ch.toUpperCase())}</span>`;
+  const ph = PHOTOS[p.pid || p.id];
+  return `<span class="av ${cls}" style="--c:${c}" aria-hidden="true">${esc(ch.toUpperCase())}${photoOk(ph) ? `<img src="${ph}" alt="">` : ''}</span>`;
 }
 function inviteLink(){ return location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?r=${S.code}` : ''; }
 function setUrl(code){ try{ if (location.protocol.startsWith('http')) history.replaceState(null, '', code ? '?r=' + code : location.pathname); }catch(e){} }
@@ -584,9 +651,10 @@ function send(c, m){ try{ if (c && c.open) c.send(m); }catch(e){} }
 function code5(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.random() * A.length | 0]; return s; }
 function resetNet(){
   try{ if (peer) peer.destroy(); }catch(e){}
-  if (H) clearTimeout(H.timer);
+  if (H){ clearTimeout(H.timer); clearInterval(H.beat); }
   clearTimeout(joinTimer);
-  peer = null; H = null; S = null; hostConn = null; isHost = false; myId = null; shownVid = ''; lastSetKey = '';
+  peer = null; H = null; S = null; hostConn = null; isHost = false; myId = null; shownVid = ''; lastSetKey = ''; myVote = null;
+  PHOTOS = Object.create(null);
   conns.clear(); busy(false); $('#vidBox').innerHTML = ''; render();
 }
 
@@ -594,35 +662,72 @@ function resetNet(){
 function find(id){ return H.players.find(p => p.id === id); }
 function newPlayer(id, name){
   const used = new Set(H.players.map(p => p.color));
-  return {id, name, color: COLORS.find(c => !used.has(c)) || COLORS[H.players.length % COLORS.length], score: 0, gain: 0, online: true, count: 0, total: 0, handle: ''};
+  return {id, name, color: COLORS.find(c => !used.has(c)) || COLORS[H.players.length % COLORS.length], score: 0, gain: 0, online: true, count: 0, total: 0, handle: '', seen: Date.now()};
 }
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function cleanHandle(h){ h = String(h || '').trim().replace(/^@/, '').slice(0, 40); return h === '__proto__' ? '' : h; }
 function groupList(){
-  if (!H || H.settings.mode !== 'group') return null;
-  return Object.prototype.hasOwnProperty.call(chats, H.settings.chat) ? chats[H.settings.chat] : null;
+  if (!H || H.settings.mode !== 'group' || !H.settings.chat) return null;
+  return own(H.allChats, H.settings.chat) ? H.allChats[H.settings.chat] : null;
 }
 function groupInfo(){
   const list = groupList(); if (!list) return null;
   const [a, b] = windowOf(H.settings);
   return {name: H.settings.chat, members: chatMembers(list), total: list.length, count: list.filter(x => x[1] >= a && x[1] <= b).length};
 }
+function chatSummary(){
+  const [a, b] = windowOf(H.settings);
+  return Object.entries(H.allChats).map(([name, l]) => ({name, members: new Set(l.map(x => x[2])).size, total: l.length, count: l.filter(x => x[1] >= a && x[1] <= b).length}))
+    .sort((x, y) => y.members - x.members || y.total - x.total).slice(0, 60);
+}
+/* réunit les discussions de tous les exports déposés (un même groupe peut porter un nom différent selon le compte) */
+function mergeChats(){
+  const out = {}, idx = new Map();
+  const add = (name, list) => {
+    const ids = new Set(list.map(x => x[0]));
+    let target = own(out, name) ? name : '';
+    if (!target) for (const [n, s] of idx){ let c = 0; for (const id of ids) if (s.has(id)) c++; if (c >= 3 && c >= .3 * Math.min(ids.size, s.size)){ target = n; break; } }
+    if (!target){ out[name] = list.slice(); idx.set(name, ids); return; }
+    const s = idx.get(target);
+    for (const it of list) if (!s.has(it[0])){ out[target].push(it); s.add(it[0]); }
+  };
+  for (const [n, l] of Object.entries(chats)) add(n, l);
+  for (const g of Object.values(H.extra)) for (const [n, l] of Object.entries(g)) add(n, l);
+  H.allChats = out;
+  if (H.settings.chat && !own(out, H.settings.chat)) H.settings = Object.assign({}, H.settings, {chat: ''});
+}
+function cleanChats(o){
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {}; let n = 0;
+  for (const [k, l] of Object.entries(o)){
+    if (n >= 40) break;
+    if (!Array.isArray(l)) continue;
+    const arr = l.slice(0, 3000).filter(x => Array.isArray(x) && /^\d{8,25}$/.test(String(x[0])) && typeof x[2] === 'string' && x[2] && x[2].length <= 40 && x[2] !== '__proto__').map(x => [String(x[0]), +x[1] || 0, x[2]]);
+    if (arr.length){ out[chatName(k)] = arr; n++; }
+  }
+  return n ? out : null;
+}
 function isOwner(pid, r){ return H.settings.mode === 'group' ? (find(pid) || {}).handle === r.owner : pid === r.owner; }
 function setHandle(p, h){
   if (!p || H.phase !== 'lobby') return;
-  const g = groupInfo(); h = String(h || '');
-  p.handle = g && g.members.includes(h) ? h : '';
-  broadcast();
+  p.handle = cleanHandle(h); broadcast();
 }
 function createRoom(){
   if (!checkName() || !needPeer()) return;
   busy(true); isHost = true;
   const code = code5();
   peer = new Peer(PREFIX + code, {debug: 0});
-  peer.on('open', id => {
-    myId = id;
+  peer.on('open', () => {
+    myId = CID;
     const saved = store.get('qal-settings', {});
     H = {code, phase: 'lobby', settings: Object.assign({mode: 'likes', chat: '', period: '365', from: '', to: '', rounds: 10, time: 30}, saved),
-         players: [], rounds: [], n: 0, cur: null, votes: {}, gains: {}, deadline: 0, timer: null, samples: {}, wait: null};
-    const me = newPlayer(myId, myName); me.total = likes.length; me.count = eligible(H.settings).length; H.players.push(me);
+         players: [], rounds: [], spare: [], n: 0, cur: null, votes: {}, gains: {}, deadline: 0, timer: null, samples: {}, wait: null,
+         kicked: new Set(), extra: {}, allChats: {}, photos: Object.create(null), loading: '', busy: false, beat: null};
+    mergeChats();
+    const me = newPlayer(myId, myName); me.total = likes.length; me.count = eligible(H.settings).length; me.handle = cleanHandle(myHandle); H.players.push(me);
+    if (photoOk(myPhoto)) H.photos[myId] = myPhoto;
+    PHOTOS = H.photos;
+    H.beat = setInterval(hostBeat, 3000);
     busy(false); setUrl(code); broadcast();
   });
   peer.on('connection', c => {
@@ -637,7 +742,7 @@ function createRoom(){
   });
 }
 function viewFor(pid, g){
-  const v = {code: H.code, phase: H.phase, settings: H.settings, host: myId, group: g,
+  const v = {code: H.code, phase: H.phase, settings: H.settings, host: myId, group: g, loading: H.loading,
     players: H.players.map(p => ({id: p.id, name: p.name, color: p.color, score: p.score, gain: p.gain, online: p.online, count: p.count, total: p.total, handle: p.handle}))};
   const r = H.cur;
   if (H.phase === 'round') v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes), mine: isOwner(pid, r)};
@@ -652,71 +757,125 @@ function broadcast(){
   for (const [id, c] of conns) send(c, {type: 'state', state: viewFor(id, g)});
   applyState(viewFor(myId, g));
 }
+function sendPhotos(){
+  const msg = {type: 'photos', map: Object.assign({}, H.photos)};
+  for (const c of conns.values()) send(c, msg);
+}
 function onGuest(c, m){
   if (!H || !m || typeof m !== 'object') return;
-  const id = c.peer;
-  if (m.type === 'hello'){
-    let name = cleanName(m.name) || 'Joueur';
-    let p = H.players.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
-    if (p){
-      const old = p.id; p.id = id; p.online = true;
-      if (H.votes[old]){ H.votes[id] = H.votes[old]; delete H.votes[old]; }
-      for (const x of Object.values(H.votes)) if (x.choice === old) x.choice = id;
-      for (const r of H.rounds) if (r.owner === old) r.owner = id;
-    } else {
-      if (H.players.length >= 12){ send(c, {type: 'full'}); setTimeout(() => c.close(), 400); return; }
-      const base = name.slice(0, 13); let i = 2;
-      while (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = base + ' ' + i++;
-      p = newPlayer(id, name); H.players.push(p);
-    }
-    p.total = +m.total || 0;
-    conns.set(id, c); broadcast(); return;
-  }
+  if (m.type === 'hello') return onHello(c, m);
+  const id = c.__cid; if (!id || conns.get(id) !== c) return;
   const p = find(id); if (!p) return;
-  if (m.type === 'count'){ p.count = +m.count || 0; p.total = +m.total || 0; broadcast(); }
+  p.seen = Date.now();
+  if (m.type === 'hb') return;
+  if (m.type === 'bye') dropConn(c);
+  else if (m.type === 'count'){ p.count = +m.count || 0; p.total = +m.total || 0; broadcast(); }
   else if (m.type === 'vote') onVote(id, String(m.choice));
   else if (m.type === 'iam') setHandle(p, m.handle);
   else if (m.type === 'sample' && H.wait){ H.samples[id] = cleanItems(m.items); checkSamples(); }
+  else if (m.type === 'photo'){ if (photoOk(m.photo)) H.photos[id] = m.photo; else delete H.photos[id]; sendPhotos(); broadcast(); }
+  else if (m.type === 'chats'){ const g = cleanChats(m.chats); if (g){ H.extra[id] = g; mergeChats(); broadcast(); } }
+  else if (m.type === 'bad') badVideo(String(m.vid));
+}
+/* un joueur arrive, ou revient : on le reconnaît (même onglet, ou même pseudo qui ne répondait plus) au lieu de créer un doublon */
+function onHello(c, m){
+  const cid = (String(m.cid || '').match(/^[a-z0-9]{4,24}$/i) || [])[0] || c.peer;
+  if (H.kicked.has(cid)){ send(c, {type: 'kicked'}); setTimeout(() => { try{ c.close(); }catch(e){} }, 400); return; }
+  let name = cleanName(m.name) || 'Joueur';
+  let p = cid !== myId ? find(cid) : null;
+  if (!p){
+    const stale = H.players.find(x => x.id !== myId && x.name.toLowerCase() === name.toLowerCase() && (!x.online || Date.now() - x.seen > 6000));
+    if (stale){ remapId(stale.id, cid); p = stale; }
+  }
+  if (p){
+    const old = conns.get(p.id); if (old && old !== c){ old.__cid = ''; try{ old.close(); }catch(e){} }
+    p.online = true;
+  } else {
+    if (H.players.length >= 12){ send(c, {type: 'full'}); setTimeout(() => { try{ c.close(); }catch(e){} }, 400); return; }
+    const base = name.slice(0, 13); let i = 2;
+    while (H.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = base + ' ' + i++;
+    p = newPlayer(cid, name); H.players.push(p);
+  }
+  p.seen = Date.now(); p.total = +m.total || 0; p.count = +m.count || 0;
+  const h = cleanHandle(m.handle); if (h) p.handle = h;
+  if (photoOk(m.photo)) H.photos[cid] = m.photo;
+  c.__cid = cid; conns.set(cid, c);
+  sendPhotos(); broadcast();
+  if (H.phase === 'round') checkAllVoted();
+}
+function remapId(old, nu){
+  const p = find(old); if (!p || old === nu) return;
+  p.id = nu;
+  if (H.votes[old]){ H.votes[nu] = H.votes[old]; delete H.votes[old]; }
+  for (const x of Object.values(H.votes)) if (x.choice === old) x.choice = nu;
+  if (H.gains[old] != null){ H.gains[nu] = H.gains[old]; delete H.gains[old]; }
+  for (const r of H.rounds.concat(H.spare)) if (r.owner === old) r.owner = nu;
+  if (H.photos[old]){ H.photos[nu] = H.photos[old]; delete H.photos[old]; }
+  if (H.extra[old]){ H.extra[nu] = H.extra[old]; delete H.extra[old]; }
+  const c = conns.get(old); if (c){ conns.delete(old); c.__cid = ''; try{ c.close(); }catch(e){} }
+}
+function kick(id){
+  if (!isHost || !H || id === myId) return;
+  const p = find(id); if (!p) return;
+  H.kicked.add(id);
+  const c = conns.get(id);
+  if (c){ send(c, {type: 'kicked'}); conns.delete(id); c.__cid = ''; setTimeout(() => { try{ c.close(); }catch(e){} }, 400); }
+  H.players = H.players.filter(x => x !== p);
+  delete H.photos[id]; delete H.extra[id]; mergeChats();
+  if (H.wait){ H.wait.delete(id); checkSamples(); }
+  if (H.phase !== 'lobby'){ H.rounds = H.rounds.filter((r, i) => i < H.n || r.owner !== id); H.spare = H.spare.filter(r => r.owner !== id); delete H.votes[id]; }
+  toast(`${p.name} a été retiré·e de la partie.`);
+  sendPhotos(); broadcast();
+  if (H.phase === 'round') checkAllVoted();
 }
 function cleanItems(a){
-  return Array.isArray(a) ? a.slice(0, 60).filter(x => Array.isArray(x) && typeof x[0] === 'string' && (/^\d{8,25}$/.test(x[0]) || SHORT_RE.test(x[0]))).map(x => [x[0], +x[1] || 0, x[2] ? 1 : 0]) : [];
+  return Array.isArray(a) ? a.slice(0, 60).filter(x => Array.isArray(x) && typeof x[0] === 'string' && /^\d{8,25}$/.test(x[0])).map(x => [x[0], +x[1] || 0, x[2] ? 1 : 0]) : [];
 }
 function dropConn(c){
   if (!H) return;
-  const id = c.peer; if (conns.get(id) !== c) return;
-  conns.delete(id);
+  const id = c.__cid; if (!id || conns.get(id) !== c) return;
+  conns.delete(id); c.__cid = '';
   const p = find(id);
-  if (p){ if (H.phase === 'lobby') H.players = H.players.filter(x => x !== p); else p.online = false; }
+  if (p){ if (H.phase === 'lobby'){ H.players = H.players.filter(x => x !== p); delete H.photos[id]; } else p.online = false; }
   if (H.wait) checkSamples();
-  broadcast();
+  sendPhotos(); broadcast();
   if (H.phase === 'round') checkAllVoted();
+}
+/* un joueur qui ne répond plus depuis 11 s (onglet fermé, téléphone verrouillé) est retiré du salon, ou mis en pause pendant la partie */
+function hostBeat(){
+  if (!H) return;
+  const now = Date.now();
+  for (const [id, c] of [...conns]){
+    const p = find(id);
+    if (!p || now - p.seen > 11000){ try{ c.close(); }catch(e){} dropConn(c); continue; }
+    send(c, {type: 'hb'});
+  }
 }
 function setSetting(k, v){
   if (!isHost || !H || H.phase !== 'lobby') return;
   H.settings = Object.assign({}, H.settings, {[k]: v});
-  if (k === 'mode' && v === 'group' && !groupList()) H.settings.chat = bestChat();
-  const g = groupInfo();
-  if (g) for (const p of H.players) if (p.handle && !g.members.includes(p.handle)) p.handle = '';
   store.set('qal-settings', H.settings); broadcast();
 }
 function startGame(){
-  if (!isHost || !H) return;
+  if (!isHost || !H || H.busy) return;
   const online = H.players.filter(p => p.online);
   if (online.length < 2) return toast('Il faut au moins 2 joueurs.');
+  const k = +H.settings.rounds || 10;
   if (H.settings.mode === 'group'){
     const g = groupInfo(), list = groupList();
-    if (!g || !g.count) return toast('Aucune vidéo envoyée dans ce groupe pendant cette période.');
+    if (!g) return toast("Choisis d'abord le groupe.");
+    if (!g.count) return toast('Aucune vidéo envoyée dans ce groupe pendant cette période.');
     const [a, b] = windowOf(H.settings), by = new Map();
     for (const [id, t, from] of list) if (t >= a && t <= b){ if (!by.has(from)) by.set(from, []); by.get(from).push([id, t, 0]); }
     for (const arr of by.values()) shuffle(arr);
     H.members = g.members; H.samples = Object.fromEntries(by); H.wait = null;
-    buildRounds(); return;
+    H.phase = 'collect'; broadcast(); buildRounds(); return;
   }
   if (!online.some(p => p.count > 0)) return toast("Personne n'a de like dans cette période.");
-  H.phase = 'collect'; H.samples = {}; const k = +H.settings.rounds || 10;
+  H.phase = 'collect'; H.samples = {}; const want = Math.min(60, k * 2 + 5);
   H.wait = new Set(online.map(p => p.id));
-  H.samples[myId] = sample(H.settings, k);
-  for (const id of H.wait) if (id !== myId) send(conns.get(id), {type: 'need-sample', k, settings: H.settings});
+  H.samples[myId] = sample(H.settings, want);
+  for (const id of H.wait) if (id !== myId) send(conns.get(id), {type: 'need-sample', k: want, settings: H.settings});
   clearTimeout(H.timer); H.timer = setTimeout(() => { if (H && H.wait){ H.wait.clear(); checkSamples(); } }, 7000);
   broadcast(); checkSamples();
 }
@@ -739,31 +898,92 @@ function buildRounds(){
     seen.add(it[0]); pick.used++;
     rounds.push({owner: pick.id, vid: it[0], t: it[1], m: it[2]});
   }
+  /* les vidéos non tirées servent de remplaçantes si une vidéo est indisponible */
+  const spare = [];
+  for (const p of pools) for (const it of p.a) if (!seen.has(it[0])){ seen.add(it[0]); spare.push({owner: p.id, vid: it[0], t: it[1], m: it[2]}); }
   if (!rounds.length){ H.phase = 'lobby'; toast('Aucune vidéo trouvée dans cette période.'); broadcast(); return; }
-  H.rounds = rounds; H.n = 0;
+  H.rounds = rounds; H.spare = shuffle(spare); H.n = 0;
   for (const p of H.players){ p.score = 0; p.gain = 0; }
+  for (const r of rounds.slice(0, 3)) checkVid(r.vid);
   nextRound();
 }
-function nextRound(){
-  clearTimeout(H.timer);
-  if (H.n >= H.rounds.length){ H.phase = 'end'; broadcast(); return; }
-  H.cur = H.rounds[H.n]; H.n++; H.votes = {}; H.gains = {};
-  for (const p of H.players) p.gain = 0;
-  H.phase = 'round'; const T = (+H.settings.time || 20) * 1000;
-  H.deadline = Date.now() + T; H.timer = setTimeout(endRound, T + 250);
+/* ---------- vidéos indisponibles ---------- */
+/* le lecteur TikTok signale lui-même une vidéo supprimée, privée ou bloquée : on la teste en cachette avant de la montrer */
+const vcheck = new Map(), vres = new Map();
+function tkMsg(d){
+  if (typeof d === 'string'){ if (d[0] !== '{') return null; try{ d = JSON.parse(d); }catch(e){ return null; } }
+  return d && typeof d === 'object' && d['x-tiktok-player'] ? d : null;
+}
+/* seulement les erreurs qui concernent la vidéo elle-même (supprimée, privée, bloquée…), pas le réseau ni un blocage passager */
+function isBad(d){
+  if (d.type !== 'onPlayerError' || !d.value) return false;
+  const type = String(d.value.errorType || ''), code = +d.value.errorCode || 0;
+  if (/TOO_MANY|NETWORK|TIMEOUT|DECODE|MEDIA|PLAYBACK|AUTOPLAY|UNKNOWN/i.test(type)) return false;
+  return /INVALID|UNAVAILABLE|NOT_?FOUND|PRIVATE|DELET|REMOV|REGION|RESTRICT|BAN|AGE|COPYRIGHT/i.test(type) || (code >= 1000 && code < 2000);
+}
+function checkVid(vid){
+  if (!/^\d{8,25}$/.test(vid)) return Promise.resolve(false);
+  if (vcheck.has(vid)) return vcheck.get(vid);
+  const pr = new Promise(res => {
+    const f = document.createElement('iframe');
+    f.src = `https://www.tiktok.com/player/v1/${vid}?autoplay=0`; f.tabIndex = -1; f.title = 'Vérification'; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:200px;height:356px;border:0;opacity:0;pointer-events:none';
+    let t = null;
+    const fin = ok => { clearTimeout(t); window.removeEventListener('message', on); f.remove(); vres.set(vid, ok); res(ok); };
+    const on = e => { if (e.source !== f.contentWindow) return; const d = tkMsg(e.data); if (d && isBad(d)) fin(false); };
+    window.addEventListener('message', on); document.body.appendChild(f);
+    t = setTimeout(() => fin(true), 6500);
+  });
+  vcheck.set(vid, pr); return pr;
+}
+function takeSpare(owner){
+  let i = H.spare.findIndex(s => s.owner === owner);
+  if (i < 0 && H.spare.length) i = 0;
+  return i < 0 ? null : H.spare.splice(i, 1)[0];
+}
+async function nextRound(swap){
+  if (!H || H.busy) return;
+  const room = H; room.busy = true; clearTimeout(room.timer);
+  while (room.n < room.rounds.length){
+    const r = room.rounds[room.n];
+    if (!vres.has(r.vid) && room.phase !== 'collect'){ room.loading = swap ? 'swap' : 'load'; broadcast(); }
+    const ok = await checkVid(r.vid);
+    if (H !== room) return;
+    if (ok) break;
+    swap = true;
+    const sp = takeSpare(r.owner); if (sp) Object.assign(r, sp); else room.rounds.splice(room.n, 1);
+  }
+  room.busy = false; room.loading = '';
+  if (room.n >= room.rounds.length){ room.phase = 'end'; broadcast(); return; }
+  room.cur = room.rounds[room.n]; room.n++; room.votes = {}; room.gains = {};
+  for (const p of room.players) p.gain = 0;
+  room.phase = 'round'; const T = (+room.settings.time || 20) * 1000;
+  room.deadline = Date.now() + T; room.timer = setTimeout(endRound, T + 250);
   broadcast();
+  for (const r of room.rounds.slice(room.n, room.n + 2)) checkVid(r.vid);
+}
+/* vidéo signalée indisponible en pleine manche : on la remplace et la manche repart à zéro */
+function badVideo(vid){
+  if (!H || H.phase !== 'round' || !H.cur || H.cur.vid !== vid || H.busy) return;
+  vcheck.set(vid, Promise.resolve(false)); vres.set(vid, false);
+  clearTimeout(H.timer);
+  H.n--;
+  const r = H.rounds[H.n], sp = takeSpare(r.owner);
+  if (sp) Object.assign(r, sp); else H.rounds.splice(H.n, 1);
+  nextRound(true);
 }
 function onVote(pid, choice){
   const valid = H.settings.mode === 'group' ? (H.members || []).includes(choice) : !!find(choice);
-  if (H.phase !== 'round' || H.votes[pid] || !valid) return;
+  if (H.phase !== 'round' || H.loading || H.votes[pid] || !valid) return;
   H.votes[pid] = {choice, at: Date.now()};
   broadcast(); checkAllVoted();
 }
+/* dès que tous les joueurs connectés ont voté, on révèle la réponse */
 function checkAllVoted(){
-  if (H.phase === 'round' && H.players.filter(p => p.online).every(p => H.votes[p.id])) endRound();
+  if (H.phase === 'round' && !H.loading && H.players.filter(p => p.online).every(p => H.votes[p.id])) endRound();
 }
 function endRound(){
-  if (!H || H.phase !== 'round') return;
+  if (!H || H.phase !== 'round' || H.busy) return;
   clearTimeout(H.timer);
   const r = H.cur, T = (+H.settings.time || 20) * 1000;
   let guessers = 0, found = 0;
@@ -778,43 +998,90 @@ function endRound(){
   if (guessers && !found) for (const o of H.players) if (isOwner(o.id, r)){ o.score += 50; o.gain = 50; H.gains[o.id] = 50; }
   H.phase = 'reveal'; broadcast();
 }
-function skipRound(){
-  if (!H || H.phase !== 'round') return;
-  H.rounds.splice(H.n - 1, 1); H.n--; nextRound();
-}
+function skipRound(){ if (H && H.phase === 'round' && H.cur) badVideo(H.cur.vid); }
 function backToLobby(){
-  if (!H) return;
+  if (!H || H.busy) return;
+  for (const p of H.players) if (!p.online) delete H.photos[p.id];
   H.players = H.players.filter(p => p.online);
-  H.phase = 'lobby'; H.cur = null; broadcast();
+  H.phase = 'lobby'; H.cur = null; sendPhotos(); broadcast();
 }
 
 /* ---------- INVITÉ ---------- */
-function joinRoom(raw){
+let roomCode = '', lastHost = 0, rejoinTry = 0, gBeat = null;
+function helloMsg(){ return {type: 'hello', cid: CID, name: myName, total: likes.length, count: eligible(S ? S.settings : null).length, handle: myHandle, photo: photoOk(myPhoto) ? myPhoto : ''}; }
+/* seuls les groupes (3 personnes ou plus) sont partagés avec l'hôte : jamais les discussions privées */
+function groupChats(){
+  const out = {}; let n = 0;
+  for (const [name, l] of Object.entries(chats).sort((a, b) => b[1].length - a[1].length)){
+    if (n >= 30) break;
+    if (new Set(l.map(x => x[2])).size < 3) continue;
+    out[name] = l.slice(0, 3000); n++;
+  }
+  return n ? out : null;
+}
+function sendChats(){ if (isHost || !hostConn) return; const g = groupChats(); if (g) send(hostConn, {type: 'chats', chats: g}); }
+function joinRoom(raw, auto){
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 5){ toast('Le code fait 5 caractères.'); $('#codeIn').focus(); return; }
-  if (!checkName() || !needPeer()) return;
-  busy(true); isHost = false;
-  peer = new Peer({debug: 0});
-  peer.on('open', id => {
-    myId = id;
-    const c = peer.connect(PREFIX + code, {reliable: true}); hostConn = c;
-    clearTimeout(joinTimer);
-    joinTimer = setTimeout(() => { if (!S){ toast('Partie introuvable. Vérifie le code ou demande un nouveau lien.'); resetNet(); } }, 15000);
-    c.on('open', () => send(c, {type: 'hello', name: myName, total: likes.length}));
-    c.on('data', onHost);
-    c.on('close', () => { if (hostConn === c){ toast("L'hôte a quitté la partie."); resetNet(); } });
-  });
-  peer.on('disconnected', () => { try{ if (peer && !peer.destroyed) peer.reconnect(); }catch(e){} });
-  peer.on('error', e => {
-    if (e.type === 'peer-unavailable'){ toast('Partie introuvable. Vérifie le code ou demande un nouveau lien.'); resetNet(); }
-    else if (!S){ toast('Connexion impossible (' + e.type + ').'); resetNet(); }
+  if (code.length !== 5){ if (!auto){ toast('Le code fait 5 caractères.'); $('#codeIn').focus(); } return; }
+  if (!auto && !checkName()) return;
+  if (!needPeer()) return;
+  busy(true); isHost = false; myId = CID; roomCode = code; rejoinTry = 0;
+  clearTimeout(joinTimer);
+  joinTimer = setTimeout(() => { if (!S){ toast('Partie introuvable. Vérifie le code ou demande un nouveau lien.'); leaveRoom(); } }, 15000);
+  clearInterval(gBeat); gBeat = setInterval(guestBeat, 3000);
+  openGuestPeer();
+}
+function openGuestPeer(){
+  try{ if (peer) peer.destroy(); }catch(e){}
+  const pr = peer = new Peer({debug: 0});
+  pr.on('open', () => { if (peer === pr) connectHost(); });
+  pr.on('disconnected', () => { try{ if (peer === pr && !pr.destroyed) pr.reconnect(); }catch(e){} });
+  pr.on('error', e => {
+    if (peer !== pr) return;
+    if (!S){
+      toast(e.type === 'peer-unavailable' ? 'Partie introuvable. Vérifie le code ou demande un nouveau lien.' : 'Connexion impossible (' + e.type + ').');
+      leaveRoom(); return;
+    }
+    hostConn = null; lostHost();
   });
 }
+function connectHost(){
+  const c = peer.connect(PREFIX + roomCode, {reliable: true}); hostConn = c;
+  c.on('open', () => { if (hostConn !== c) return; lastHost = Date.now(); send(c, helloMsg()); sendChats(); });
+  c.on('data', m => { if (hostConn === c){ lastHost = Date.now(); onHost(m); } });
+  c.on('close', () => { if (hostConn === c){ hostConn = null; lostHost(); } });
+  c.on('error', () => { if (hostConn === c){ hostConn = null; lostHost(); } });
+  setTimeout(() => { if (hostConn === c && !c.open){ hostConn = null; try{ c.close(); }catch(e){} lostHost(); } }, 7000);
+}
+/* connexion coupée (appli changée, réseau qui saute) : on se reconnecte tout seul à la même place */
+function lostHost(){
+  if (!roomCode || !S) return;
+  if (rejoinTry >= 6){ toast("L'hôte a quitté la partie."); leaveRoom(); return; }
+  rejoinTry++;
+  if (rejoinTry === 1) toast('Connexion perdue… on te reconnecte.');
+  setTimeout(() => { if (roomCode && !hostConn) openGuestPeer(); }, 1200);
+}
+function guestBeat(){
+  if (!roomCode || !hostConn || !hostConn.open) return;
+  send(hostConn, {type: 'hb'});
+  if (S && Date.now() - lastHost > 12000){ const c = hostConn; hostConn = null; try{ c.close(); }catch(e){} lostHost(); }
+}
+function leaveRoom(){ ss.set('qal-room', ''); roomCode = ''; clearInterval(gBeat); gBeat = null; resetNet(); }
 function onHost(m){
   if (!m || typeof m !== 'object') return;
-  if (m.type === 'state' && m.state){ if (!S){ clearTimeout(joinTimer); busy(false); setUrl(m.state.code); } applyState(m.state); }
+  if (m.type === 'state' && m.state){
+    if (!S){ clearTimeout(joinTimer); busy(false); setUrl(m.state.code); ss.set('qal-room', roomCode); }
+    rejoinTry = 0; applyState(m.state);
+  }
+  else if (m.type === 'photos' && m.map && typeof m.map === 'object'){
+    PHOTOS = Object.create(null);
+    for (const [k, v] of Object.entries(m.map)) if (photoOk(v)) PHOTOS[k] = v;
+    if (S) render();
+  }
   else if (m.type === 'need-sample') send(hostConn, {type: 'sample', items: sample(m.settings, Math.min(+m.k || 10, 60))});
-  else if (m.type === 'full'){ toast('La partie est pleine (12 joueurs max).'); resetNet(); }
+  else if (m.type === 'full'){ toast('La partie est pleine (12 joueurs max).'); leaveRoom(); }
+  else if (m.type === 'kicked'){ toast("L'hôte t'a retiré·e de la partie."); leaveRoom(); }
+  else if (m.type === 'closed'){ toast("L'hôte a fermé la partie."); leaveRoom(); }
 }
 function reportCount(){
   if (!S) return;
@@ -823,24 +1090,31 @@ function reportCount(){
   else send(hostConn, {type: 'count', count: c, total: likes.length});
 }
 function vote(choice){
-  if (!S || S.phase !== 'round' || myVote) return;
+  if (!S || S.phase !== 'round' || S.loading || myVote) return;
   myVote = choice;
   if (isHost) onVote(myId, choice); else { send(hostConn, {type: 'vote', choice}); renderGame(); }
 }
 
 /* ---------- affichage ---------- */
+let pendingIam = false;
 function applyState(v){
   S = v;
+  /* export déposé pendant une manche : le compte est relié dès le retour au salon */
+  if (!isHost && pendingIam && v.phase === 'lobby' && hostConn){ pendingIam = false; send(hostConn, {type: 'iam', handle: myHandle}); }
   const key = JSON.stringify(v.settings);
   if (key !== lastSetKey){ lastSetKey = key; reportCount(); }
   if (v.phase === 'round' && v.round){
     if (voteRound !== v.round.n || shownVid !== v.round.vid){ voteRound = v.round.n; myVote = null; }
+    else if (!isHost && myVote && !v.round.voted.includes(myId)) send(hostConn, {type: 'vote', choice: myVote});
     deadline = Date.now() + v.round.left;
   }
   render();
 }
 function show(id){ for (const s of ['home','lobby','game','end']) $('#' + s).hidden = s !== id; }
 function render(){
+  document.body.classList.toggle('playing', !!S && S.phase === 'round');
+  $('#loadVeil').hidden = !(S && S.loading && (S.phase === 'round' || S.phase === 'reveal'));
+  if (S && S.loading) $('#loadTxt').textContent = S.loading === 'swap' ? 'Vidéo indisponible… on en prend une autre' : 'Chargement de la vidéo…';
   if (!S){ show('home'); $('#roomTag').hidden = true; stopTick(); return; }
   $('#roomTag').hidden = false; $('#roomTag').textContent = 'Partie ' + S.code;
   if (S.phase === 'lobby' || S.phase === 'collect'){ show('lobby'); stopTick(); renderLobby(); }
@@ -853,21 +1127,27 @@ function renderLobby(){
   $('#linkTxt').textContent = link || 'Ouvre le site depuis son adresse en ligne pour avoir un lien d\'invitation. En attendant, donne le code.';
   const ps = S.players, grp = S.settings.mode === 'group', g = S.group;
   $('#pCount').textContent = `(${ps.length})`;
-  const sub = p => grp ? (p.handle ? `@${esc(p.handle)} dans le groupe` : "n'a pas encore choisi son pseudo du groupe") :
-    p.total ? `${nf(p.count)} like${p.count > 1 ? 's' : ''} dans la période · ${nf(p.total)} au total` : "n'a pas encore déposé ses likes";
-  $('#plist').innerHTML = ps.map(p => `<li class="${p.online ? '' : 'off'}">${av(p)}<div><b>${esc(p.name)}</b>${p.id === myId ? ' <span class="you">toi</span>' : ''}${p.id === S.host ? ' <span class="hosttag">hôte</span>' : ''}<small>${sub(p)}</small></div></li>`).join('');
+  const tt = p => `@${esc(p.handle)}`;
+  const sub = p => grp ?
+    (p.handle ? (g ? (g.members.includes(p.handle) ? `${tt(p)} dans le groupe` : `${tt(p)} n'est pas dans ce groupe`) : `${tt(p)} · compte lié`) : 'compte TikTok pas encore lié') :
+    (p.total ? `${nf(p.count)} like${p.count > 1 ? 's' : ''} dans la période · ${nf(p.total)} au total` : "n'a pas encore ajouté ses likes") + (p.handle ? ` · ${tt(p)}` : '');
+  $('#plist').innerHTML = ps.map(p => `<li class="${p.online ? '' : 'off'}">${av(p)}<div><b>${esc(p.name)}</b>${p.id === myId ? ' <span class="you">toi</span>' : ''}${p.id === S.host ? ' <span class="hosttag">hôte</span>' : ''}<small>${sub(p)}</small></div>${isHost && p.id !== myId ? `<button type="button" class="x" data-kick="${esc(p.id)}" aria-label="Retirer ${esc(p.name)} de la partie" title="Retirer de la partie">×</button>` : ''}</li>`).join('');
+  const me = ps.find(p => p.id === myId) || {id: myId, name: myName, color: '#888888'};
+  $('#myAv').innerHTML = av(me);
+  $('#photoTxt').textContent = photoOk(myPhoto) ? 'Changer ta photo' : 'Ajouter ta photo';
+  $('#photoRm').hidden = !photoOk(myPhoto);
   $('#likesCard').hidden = grp; $('#groupCard').hidden = !grp;
   renderLikes(); renderGroup(); renderSettings();
   const online = ps.filter(p => p.online);
   let ok, note;
   if (grp){
-    const noHandle = online.filter(p => !p.handle).length;
+    const noHandle = g ? online.filter(p => !p.handle || !g.members.includes(p.handle)).length : 0;
+    const any = isHost && H && Object.keys(H.allChats).length;
     ok = online.length >= 2 && !!g && g.count > 0;
     note = online.length < 2 ? 'Invite au moins un ami pour commencer.' :
-      !g ? 'Dépose ton export TikTok et choisis la discussion du groupe.' :
+      !g ? (any ? 'Choisis le groupe dans la liste avant de lancer.' : 'Dépose un export TikTok (le tien ou celui d\'un joueur) pour avoir la liste des groupes.') :
       !g.count ? 'Aucune vidéo envoyée dans ce groupe pendant cette période : élargis-la.' :
-      noHandle > 1 ? `${noHandle} joueurs n'ont pas encore choisi leur pseudo du groupe (facultatif).` :
-      noHandle ? "1 joueur n'a pas encore choisi son pseudo du groupe (facultatif)." : 'Tout le monde est prêt !';
+      noHandle ? `${noHandle} joueur${noHandle > 1 ? 's' : ''} sans pseudo du groupe (facultatif : il${noHandle > 1 ? 's' : ''} pourr${noHandle > 1 ? 'ont' : 'a'} marquer des points sur ${noHandle > 1 ? 'leurs' : 'ses'} propres vidéos).` : 'Tout le monde est prêt !';
   } else {
     const noLikes = online.filter(p => !p.count).length;
     ok = online.length >= 2 && online.some(p => p.count > 0);
@@ -891,26 +1171,24 @@ function renderLikes(){
     `<p class="okline"><b>✓ ${esc(parts.join(' + '))}</b></p><p class="small">${max ? `Export du ${esc(fmtDate(min))} au ${esc(fmtDate(max))}` : ''}${max && c != null ? ' · ' : ''}${c != null ? `<b>${nf(c)}</b> pouvant sortir avec la période choisie` : ''}</p><button class="linkbtn" id="clearLikes">Tout effacer de cet appareil</button>`;
   for (const b of $('#srcSeg').children) b.setAttribute('aria-pressed', String(b.dataset.s === src));
   $('#quickBox').hidden = src !== 'quick'; $('#exportBox').hidden = src !== 'export';
-  $('#quickList').innerHTML = quick.map((l, i) => `<li><span>${esc(l[3] || `Vidéo ${quick.length - i}` + (/^\d+$/.test(l[0]) ? '' : ' (s\'ouvrira dans TikTok)'))}</span><button type="button" class="x" data-rm="${esc(l[0])}" aria-label="Retirer cette vidéo">×</button></li>`).join('');
+  $('#quickList').innerHTML = quick.map((l, i) => `<li><span>${esc((l[3] || `Vidéo ${quick.length - i}`) + (playable(l) ? '' : ' (lien court : ne sortira pas)'))}</span><button type="button" class="x" data-rm="${esc(l[0])}" aria-label="Retirer cette vidéo">×</button></li>`).join('');
   $('#dropTitle').textContent = exp.length ? 'Remplacer par un autre export' : 'Dépose ton export TikTok (.zip)';
 }
+let chatKey = '';
 function renderGroup(){
-  const g = S.group, names = Object.keys(chats).sort((x, y) => chats[y].length - chats[x].length);
-  $('#groupHost').hidden = !isHost;
-  if (isHost){
-    const sel = $('#chatIn'), key = names.map(n => n + chats[n].length).join('\u0001');
-    $('#chatPick').hidden = !names.length;
-    if (sel.dataset.k !== key){
-      sel.dataset.k = key;
-      sel.innerHTML = names.map(n => { const l = chats[n], m = new Set(l.map(x => x[2])).size; return `<option value="${esc(n)}">${esc(n)} · ${m} membre${m > 1 ? 's' : ''} · ${nf(l.length)} vidéo${l.length > 1 ? 's' : ''}</option>`; }).join('');
-    }
-    if (document.activeElement !== sel) sel.value = S.settings.chat || '';
-    sel.disabled = S.phase !== 'lobby';
-    $('#dropTitle2').textContent = names.length ? 'Remplacer par un autre export' : 'Dépose ton export TikTok';
+  const g = S.group, mine = Object.keys(chats).length, can = isHost && S.phase === 'lobby';
+  const sum = isHost && H ? chatSummary() : [];
+  $('#chatPick').hidden = !sum.length;
+  if (sum.length){
+    const cur = S.settings.chat;
+    const html = sum.map(c => `<button type="button" class="chatopt" data-chat="${esc(c.name)}" aria-pressed="${c.name === cur}"${can ? '' : ' disabled'}><b>${esc(c.name)}</b><span>${c.members} membre${c.members > 1 ? 's' : ''} · ${nf(c.total)} vidéo${c.total > 1 ? 's' : ''} · ${nf(c.count)} dans la période</span></button>`).join('');
+    if (chatKey !== html){ chatKey = html; $('#chatList').innerHTML = html; }
   }
   $('#groupStatus').innerHTML = g ?
     `<p class="okline"><b>✓ ${esc(g.name)}</b></p><p class="small">${g.members.length} membre${g.members.length > 1 ? 's ont' : ' a'} partagé des vidéos · ${nf(g.total)} vidéo${g.total > 1 ? 's' : ''} au total · <b>${nf(g.count)}</b> dans la période choisie</p>` :
-    `<p class="small">${isHost ? (names.length ? 'Choisis la discussion du groupe ci-dessous.' : "Aucun groupe chargé. Dépose ton export TikTok : il contient les messages de tes discussions.") : "L'hôte n'a pas encore choisi le groupe. Tu n'as rien à déposer dans ce mode."}</p>`;
+    `<p class="small">${isHost ? (sum.length ? 'Choisis le groupe dans la liste ci-dessous.' : "Aucun groupe pour l'instant. Dépose ton export TikTok, ou demande à un joueur de déposer le sien.") : "L'hôte choisit le groupe."}</p>`;
+  $('#dropTitle2').textContent = mine ? 'Remplacer ton export' : 'Dépose ton export TikTok';
+  $('#dropSub2').textContent = isHost ? 'Un seul export suffit · .zip, .json ou .txt' : 'Facultatif : relie ton compte et ajoute tes groupes à la liste';
   $('#whoBox').hidden = !g;
   if (g){
     const sel = $('#meIn'), key = g.members.join('\u0001');
@@ -919,7 +1197,7 @@ function renderGroup(){
       sel.innerHTML = '<option value="">Je ne dis pas / je ne suis pas dedans</option>' + g.members.map(h => `<option value="${esc(h)}">@${esc(h)}</option>`).join('');
     }
     const me = S.players.find(p => p.id === myId);
-    if (document.activeElement !== sel) sel.value = (me && me.handle) || '';
+    if (document.activeElement !== sel) sel.value = me && g.members.includes(me.handle) ? me.handle : '';
     sel.disabled = S.phase !== 'lobby';
   }
 }
@@ -927,7 +1205,7 @@ function renderSettings(){
   const st = S.settings, can = isHost && S.phase === 'lobby', grp = st.mode === 'group';
   $('#setWho').textContent = can ? '' : "(choisis par l'hôte)";
   for (const b of $('#modeSeg').children){ b.setAttribute('aria-pressed', String(b.dataset.m === (grp ? 'group' : 'likes'))); b.disabled = !can; }
-  $('#modeTxt').textContent = grp ? "On devine qui a envoyé chaque vidéo dans un groupe de discussion TikTok. Seul l'hôte dépose son export." : 'On devine qui a liké chaque vidéo. Chaque joueur ajoute ses likes : quelques liens collés, ou son export TikTok.';
+  $('#modeTxt').textContent = grp ? "On devine qui a envoyé chaque vidéo dans un groupe TikTok. Un seul export suffit, et chacun peut déposer le sien pour lier son compte." : 'On devine qui a liké chaque vidéo. Chaque joueur ajoute ses likes : quelques liens collés, ou son export TikTok.';
   $('#periodLbl').textContent = grp ? 'Ne garder que les vidéos envoyées sur…' : 'Ne garder que les likes de…';
   for (const b of $('#periodSeg').children){ b.setAttribute('aria-pressed', String(b.dataset.p === st.period)); b.disabled = !can; }
   $('#customRow').hidden = st.period !== 'custom';
@@ -939,6 +1217,7 @@ function renderSettings(){
 }
 function renderGame(){
   const r = S.round; if (!r) return;
+  const play = S.phase === 'round';
   $('#roundNo').textContent = `Manche ${r.n}/${r.total}`;
   if (shownVid !== r.vid){
     shownVid = r.vid;
@@ -946,20 +1225,21 @@ function renderGame(){
       $('#vidBox').innerHTML = `<iframe src="https://www.tiktok.com/player/v1/${r.vid}?autoplay=1&loop=1&rel=0&music_info=1&description=1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Vidéo TikTok à deviner"></iframe>`;
       $('#vidLink').href = `https://m.tiktok.com/v/${r.vid}.html`; $('#vidLink').hidden = false;
     } else {
-      const ok = SHORT_RE.test(r.vid);
-      $('#vidBox').innerHTML = `<div class="novid"><p>Cette vidéo ne peut pas s'afficher ici.</p>${ok ? `<a class="btn pri" href="${esc(r.vid)}" target="_blank" rel="noopener">Ouvrir la vidéo dans TikTok ↗</a><p class="small">Regarde-la, puis reviens voter.</p>` : ''}</div>`;
+      $('#vidBox').innerHTML = '<div class="novid"><p>Cette vidéo ne peut pas s\'afficher ici.</p></div>';
       $('#vidLink').hidden = true;
     }
+    if (play) window.scrollTo(0, 0);
   }
-  const play = S.phase === 'round';
   $('#playPanel').hidden = !play; $('#revealPanel').hidden = play;
   $('#game').classList.toggle('revealing', !play);
+  $('#game').classList.toggle('playmode', play);
   if (play){
     const voted = new Set(r.voted), done = !!myVote || voted.has(myId), grp = S.settings.mode === 'group';
-    $('#playTitle').textContent = grp ? 'Qui a envoyé cette vidéo dans le groupe ?' : 'Qui a liké cette vidéo ?';
+    $('#playTitle').textContent = grp ? 'Qui a envoyé cette vidéo ?' : 'Qui a liké cette vidéo ?';
     $('#psst').textContent = (grp ? "Psst… c'est toi qui l'as envoyée 🤫" : "Psst… c'est ton like 🤫") + ' Vote quand même pour ne pas te griller : ton vote ne compte pas.';
     $('#psst').hidden = !r.mine;
     const choices = grp ? ((S.group && S.group.members) || []).map(h => Object.assign(handleP(h), {id: h, label: '@' + h})) : S.players.map(p => Object.assign({}, p, {label: p.name, who: ''}));
+    $('#votes').classList.toggle('many', choices.length > 6);
     $('#votes').innerHTML = choices.map(c => `<button class="vote${myVote === c.id ? ' picked' : ''}" data-vote="${esc(c.id)}"${done ? ' disabled' : ''}>${av(c)}<span>${esc(c.label)}${c.who ? `<small>${esc(c.who)}</small>` : ''}</span></button>`).join('');
     $('#votedRow').innerHTML = '<span class="small">Votes :</span>' + S.players.filter(p => p.online).map(p => av({...p}, 'sm' + (voted.has(p.id) ? ' done' : ''))).join('');
     const waiting = S.players.filter(p => p.online && !voted.has(p.id));
@@ -970,6 +1250,15 @@ function renderGame(){
     stopTick(); $('#timerBar').style.width = '0%'; $('#timerTxt').textContent = ''; $('#game').classList.remove('hurry');
     renderReveal(r);
   }
+  fitVideo();
+}
+/* sur téléphone, la vidéo prend la place qui reste pour que les boutons de vote restent visibles sans défiler */
+function fitVideo(){
+  const g = $('#game');
+  if (!S || S.phase !== 'round' || g.hidden || !matchMedia('(max-width:760px)').matches){ g.style.removeProperty('--vidh'); return; }
+  const used = $('#game .gamehead').offsetHeight + $('#game .panel').offsetHeight + ($('#vidLink').hidden ? 0 : $('#vidLink').offsetHeight) + 44;
+  const h = Math.round(Math.max(170, Math.min(innerHeight * .72, innerHeight - used)));
+  g.style.setProperty('--vidh', h + 'px');
 }
 function renderReveal(r){
   const grp = S.settings.mode === 'group';
@@ -989,6 +1278,7 @@ function renderReveal(r){
   $('#board').innerHTML = boardHtml();
   const last = r.n >= r.total;
   $('#nextBtn').hidden = !isHost; $('#nextBtn').textContent = last ? 'Voir le classement final' : 'Manche suivante';
+  $('#nextBtn').disabled = !!S.loading;
   $('#waitNext').textContent = isHost ? '' : "L'hôte lance la suite…";
 }
 function boardHtml(){
@@ -1014,7 +1304,7 @@ function updTimer(){
   $('#game').classList.toggle('hurry', left < 5000);
 }
 
-/* ---------- chargement des likes ---------- */
+/* ---------- chargement des likes et des exports ---------- */
 async function loadFile(f){
   if (!f) return;
   $('#likesStatus').innerHTML = $('#groupStatus').innerHTML = '<p class="small">Lecture du fichier…</p>';
@@ -1025,15 +1315,37 @@ async function loadFile(f){
     else {
       if (got.likes.length){ const ids = new Set(got.likes.map(l => l[0])); likes = got.likes.concat(likes.filter(l => l[2] && !ids.has(l[0]))); store.set('qal-likes', likes); }
       if (nChats){ chats = got.chats; store.set('qal-chats', chats); }
+      if (got.me){ myHandle = got.me; store.set('qal-me', myHandle); }
       const parts = [];
       if (got.likes.length) parts.push(`${nf(got.likes.length)} like${got.likes.length > 1 ? 's' : ''}`);
       if (nChats) parts.push(`${nf(nSent)} vidéo${nSent > 1 ? 's' : ''} partagée${nSent > 1 ? 's' : ''} dans ${nChats} discussion${nChats > 1 ? 's' : ''}`);
-      toast(parts.join(' et ') + (got.likes.length ? ' chargés !' : ' chargées !'));
-      if (isHost && H && nChats && H.settings.mode === 'group' && !groupList()) setSetting('chat', bestChat());
+      toast(parts.join(' et ') + (got.likes.length ? ' chargés' : ' chargées') + (got.me ? ` · compte @${got.me} lié !` : ' !'));
+      if (isHost && H){ if (nChats) mergeChats(); if (got.me) find(myId).handle = myHandle; }
+      else if (hostConn){ sendChats(); if (got.me){ if (S && S.phase === 'lobby') send(hostConn, {type: 'iam', handle: myHandle}); else pendingIam = true; } }
     }
   }catch(e){ console.error(e); toast(e.message === 'jszip' ? 'Le lecteur de .zip ne s\'est pas chargé : dézippe et dépose le fichier .json.' : "Fichier illisible. Dépose le .zip ou le .json de l'export TikTok."); }
   $('#fileIn').value = ''; $('#fileIn2').value = '';
   if (S){ reportCount(); if (isHost && H) broadcast(); else render(); } else renderLikes();
+}
+/* photo de profil : recadrée en carré et réduite sur l'appareil avant d'être envoyée aux autres */
+async function setPhoto(file){
+  if (!file) return;
+  try{
+    const url = URL.createObjectURL(file), img = new Image();
+    img.src = url; await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h); if (!s) throw new Error('vide');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    cv.getContext('2d').drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 128, 128);
+    URL.revokeObjectURL(url);
+    const data = cv.toDataURL('image/jpeg', .82);
+    if (!photoOk(data)) throw new Error('trop grosse');
+    myPhoto = data; store.set('qal-photo', data); pushPhoto(); toast('Photo ajoutée !');
+  }catch(e){ toast('Cette image ne peut pas être lue. Essaie une photo .jpg ou .png.'); }
+  $('#photoIn').value = '';
+}
+function pushPhoto(){
+  if (isHost && H){ if (photoOk(myPhoto)) H.photos[myId] = myPhoto; else delete H.photos[myId]; sendPhotos(); broadcast(); }
+  else { if (hostConn) send(hostConn, {type: 'photo', photo: myPhoto}); if (photoOk(myPhoto)) PHOTOS[myId] = myPhoto; else delete PHOTOS[myId]; if (S) render(); }
 }
 /* liens collés : complets, ou courts (vm.tiktok.com) copiés depuis l'appli */
 async function oembed(u){
@@ -1073,7 +1385,7 @@ async function addLinks(text){
   }
   store.set('qal-likes', likes);
   adding = false; $('#pasteBtn').disabled = $('#manualBtn').disabled = false; $('#pasteBtn').textContent = 'Coller le lien copié';
-  toast(!n ? 'Cette vidéo est déjà dans ta liste.' : `${n} vidéo${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''} !` + (outside ? ` (${outside} s'ouvrir${outside > 1 ? 'ont' : 'a'} dans TikTok au lieu de s'afficher ici)` : ''));
+  toast(!n ? 'Cette vidéo est déjà dans ta liste.' : `${n} vidéo${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''} !` + (outside ? ` (${outside} lien${outside > 1 ? 's' : ''} court${outside > 1 ? 's' : ''} ne pourr${outside > 1 ? 'ont' : 'a'} pas sortir : ouvre la vidéo dans le navigateur et copie son adresse complète)` : ''));
   if (S){ reportCount(); render(); } else renderLikes();
 }
 
@@ -1091,7 +1403,7 @@ $('#startBtn').addEventListener('click', startGame);
 $('#nextBtn').addEventListener('click', () => { if (isHost && H && H.phase === 'reveal') nextRound(); });
 $('#skipBtn').addEventListener('click', skipRound);
 $('#revealBtn').addEventListener('click', () => endRound());
-$('#againBtn').addEventListener('click', () => { if (isHost && H){ H.phase = 'lobby'; startGame(); } });
+$('#againBtn').addEventListener('click', () => { if (isHost && H && !H.busy){ H.phase = 'lobby'; startGame(); } });
 $('#lobbyBtn').addEventListener('click', backToLobby);
 $('#copyBtn').addEventListener('click', async () => {
   const t = inviteLink() || S.code;
@@ -1109,8 +1421,9 @@ for (const drop of [$('#drop'), $('#drop2')]){
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
 }
+$('#photoIn').addEventListener('change', e => setPhoto(e.target.files[0]));
+$('#photoRm').addEventListener('click', () => { myPhoto = ''; store.set('qal-photo', ''); pushPhoto(); });
 $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setSetting('mode', b.dataset.m); });
-$('#chatIn').addEventListener('change', e => setSetting('chat', e.target.value));
 $('#meIn').addEventListener('change', e => { if (isHost && H) setHandle(find(myId), e.target.value); else send(hostConn, {type: 'iam', handle: e.target.value}); });
 $('#manualBtn').addEventListener('click', () => { const v = $('#manualIn').value; $('#manualIn').value = ''; addLinks(v); });
 $('#manualIn').addEventListener('paste', () => setTimeout(() => { const v = $('#manualIn').value; if (/tiktok\.com/i.test(v)){ $('#manualIn').value = ''; addLinks(v); } }, 60));
@@ -1123,9 +1436,29 @@ $('#pasteBtn').addEventListener('click', async () => {
 $('#srcSeg').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; src = b.dataset.s; store.set('qal-src', src); renderLikes(); });
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-vote]'); if (v && !v.disabled){ vote(v.dataset.vote); return; }
+  const k = e.target.closest('[data-kick]');
+  if (k && isHost && H){ const p = find(k.dataset.kick); if (p && confirm(`Retirer ${p.name} de la partie ?`)) kick(p.id); return; }
+  const ch = e.target.closest('[data-chat]'); if (ch && !ch.disabled){ setSetting('chat', ch.dataset.chat); return; }
   const rm = e.target.closest('[data-rm]');
   if (rm){ likes = likes.filter(l => l[0] !== rm.dataset.rm); store.set('qal-likes', likes); if (S){ reportCount(); render(); } else renderLikes(); return; }
   if (e.target.closest('#clearLikes')){ likes = []; store.set('qal-likes', []); toast('Likes effacés de cet appareil.'); if (S){ reportCount(); render(); } else renderLikes(); }
+});
+/* le lecteur de la manche en cours signale une vidéo indisponible : l'hôte la remplace */
+window.addEventListener('message', e => {
+  const f = $('#vidBox iframe');
+  if (!f || e.source !== f.contentWindow || !S || S.phase !== 'round' || !S.round || S.loading) return;
+  const d = tkMsg(e.data); if (!d || !isBad(d)) return;
+  if (isHost) badVideo(S.round.vid); else send(hostConn, {type: 'bad', vid: S.round.vid});
+});
+window.addEventListener('resize', () => { if (S && S.phase === 'round') fitVideo(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || isHost || !roomCode || !S) return;
+  if (!hostConn || !hostConn.open || Date.now() - lastHost > 7000){ const c = hostConn; hostConn = null; try{ if (c) c.close(); }catch(e){} rejoinTry = 0; lostHost(); }
+});
+window.addEventListener('pageshow', e => { if (e.persisted && !isHost && roomCode && S){ hostConn = null; rejoinTry = 0; lostHost(); } });
+window.addEventListener('pagehide', () => {
+  if (isHost && H) for (const c of conns.values()) send(c, {type: 'closed'});
+  else if (hostConn) send(hostConn, {type: 'bye'});
 });
 window.addEventListener('beforeunload', e => { if (isHost && H && H.players.length > 1){ e.preventDefault(); e.returnValue = ''; } });
 
@@ -1139,6 +1472,8 @@ if (invited){
   $('#joinBtn').classList.add('pri'); $('#createBtn').classList.remove('pri');
 }
 render();
+/* page rechargée en pleine partie : on revient directement à sa place */
+if (invited && myName && ss.get('qal-room') === invited) joinRoom(invited, true);
 }
 </script>
 </body>
