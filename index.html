@@ -308,7 +308,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <div class="card" id="groupCard" hidden>
         <h2>Le groupe</h2>
         <div id="groupStatus"></div>
-        <div id="chatPick" hidden><p class="lbl">Choisis le groupe</p><div class="chatlist" id="chatList" role="group" aria-label="Groupes disponibles"></div></div>
+        <div id="chatPick" hidden><p class="lbl">Choisis le groupe</p><div class="chatlist" id="chatList" role="group" aria-label="Groupes disponibles"></div><button type="button" class="linkbtn" id="renameBtn" hidden>✏️ Renommer ce groupe</button></div>
         <div id="whoBox" hidden><label for="meIn">Ton pseudo TikTok dans ce groupe</label><select id="meIn"></select><p class="small" style="margin-top:6px">Pour le bonus de 250 points quand tu reconnais ta vidéo et que personne d'autre ne trouve. Il se remplit tout seul si tu déposes ton export.</p></div>
         <label class="drop" id="drop2"><input type="file" id="fileIn2" accept=".zip,.json,.txt,application/zip,application/json,text/plain"><b id="dropTitle2">Dépose ton export TikTok</b><span id="dropSub2">.zip, .json ou .txt</span></label>
         <details class="help"><summary>Comment récupérer les messages du groupe ?</summary>
@@ -677,6 +677,22 @@ function newPlayer(id, name){
   return {id, name, color: COLORS.find(c => !used.has(c)) || COLORS[H.players.length % COLORS.length], score: 0, gain: 0, online: true, count: 0, total: 0, handle: '', seen: Date.now()};
 }
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+/* l'export TikTok désigne souvent un groupe par un code au lieu de son nom :
+   on affiche alors ses membres, et l'hôte peut lui donner un nom (gardé sur son appareil) */
+let gnames = Object.assign(Object.create(null), store.get('qal-gnames', {}));
+function looksCode(n){
+  const s = String(n || '').trim();
+  return !s || /^\d{5,}$/.test(s) || (!/\s/.test(s) && s.length >= 12 && /\d/.test(s) && /^[\w\-.=+/]+$/.test(s));
+}
+function membersText(list, max = 3){
+  const cnt = new Map(); for (const x of list) cnt.set(x[2], (cnt.get(x[2]) || 0) + 1);
+  const top = [...cnt].sort((a, b) => b[1] - a[1]).map(x => '@' + x[0]);
+  return top.slice(0, max).join(', ') + (top.length > max ? ` +${top.length - max}` : '');
+}
+function chatLabel(key, list){
+  if (gnames[key]) return gnames[key];
+  return looksCode(key) ? 'Groupe avec ' + membersText(list, 4) : key;
+}
 function cleanHandle(h){ h = String(h || '').trim().replace(/^@/, '').slice(0, 40); return h === '__proto__' ? '' : h; }
 function groupList(){
   if (!H || H.settings.mode !== 'group' || !H.settings.chat) return null;
@@ -685,11 +701,11 @@ function groupList(){
 function groupInfo(){
   const list = groupList(); if (!list) return null;
   const [a, b] = windowOf(H.settings);
-  return {name: H.settings.chat, members: chatMembers(list), total: list.length, count: list.filter(x => x[1] >= a && x[1] <= b).length};
+  return {name: H.settings.chat, label: chatLabel(H.settings.chat, list), members: chatMembers(list), total: list.length, count: list.filter(x => x[1] >= a && x[1] <= b).length};
 }
 function chatSummary(){
   const [a, b] = windowOf(H.settings);
-  return Object.entries(H.allChats).map(([name, l]) => ({name, members: new Set(l.map(x => x[2])).size, total: l.length, count: l.filter(x => x[1] >= a && x[1] <= b).length}))
+  return Object.entries(H.allChats).map(([name, l]) => ({name, label: chatLabel(name, l), who: membersText(l, 4), members: new Set(l.map(x => x[2])).size, total: l.length, count: l.filter(x => x[1] >= a && x[1] <= b).length}))
     .sort((x, y) => y.members - x.members || y.total - x.total).slice(0, 60);
 }
 /* réunit les discussions de tous les exports déposés (un même groupe peut porter un nom différent selon le compte) */
@@ -1254,11 +1270,12 @@ function renderGroup(){
   $('#chatPick').hidden = !sum.length;
   if (sum.length){
     const cur = S.settings.chat;
-    const html = sum.map(c => `<button type="button" class="chatopt" data-chat="${esc(c.name)}" aria-pressed="${c.name === cur}"${can ? '' : ' disabled'}><b>${esc(c.name)}</b><span>${c.members} membre${c.members > 1 ? 's' : ''} · ${nf(c.total)} vidéo${c.total > 1 ? 's' : ''} · ${nf(c.count)} dans la période</span></button>`).join('');
+    const html = sum.map(c => `<button type="button" class="chatopt" data-chat="${esc(c.name)}" aria-pressed="${c.name === cur}"${can ? '' : ' disabled'}><b>${esc(c.label)}</b><span>${c.label.endsWith(c.who) ? '' : esc(c.who) + '<br>'}${c.members} membre${c.members > 1 ? 's' : ''} · ${nf(c.total)} vidéo${c.total > 1 ? 's' : ''} · ${nf(c.count)} dans la période</span></button>`).join('');
     if (chatKey !== html){ chatKey = html; $('#chatList').innerHTML = html; }
   }
+  $('#renameBtn').hidden = !(can && g);
   $('#groupStatus').innerHTML = g ?
-    `<p class="okline"><b>✓ ${esc(g.name)}</b></p><p class="small">${g.members.length} membre${g.members.length > 1 ? 's ont' : ' a'} partagé des vidéos · ${nf(g.total)} vidéo${g.total > 1 ? 's' : ''} au total · <b>${nf(g.count)}</b> dans la période choisie</p>` :
+    `<p class="okline"><b>✓ ${esc(g.label || g.name)}</b></p><p class="small">${g.members.length} membre${g.members.length > 1 ? 's ont' : ' a'} partagé des vidéos · ${nf(g.total)} vidéo${g.total > 1 ? 's' : ''} au total · <b>${nf(g.count)}</b> dans la période choisie</p>` :
     `<p class="small">${isHost ? (sum.length ? 'Choisis le groupe dans la liste ci-dessous.' : "Aucun groupe pour l'instant. Dépose ton export TikTok, ou demande à un joueur de déposer le sien.") : "L'hôte choisit le groupe."}</p>`;
   $('#dropTitle2').textContent = mine ? 'Remplacer ton export' : 'Dépose ton export TikTok';
   $('#dropSub2').textContent = isHost ? 'Un seul export suffit · .zip, .json ou .txt' : 'Facultatif : relie ton compte et ajoute tes groupes à la liste';
@@ -1481,6 +1498,16 @@ $('#skipBtn').addEventListener('click', skipRound);
 $('#revealBtn').addEventListener('click', () => endRound());
 $('#againBtn').addEventListener('click', () => { if (isHost && H && !H.busy){ H.phase = 'lobby'; startGame(); } });
 $('#lobbyBtn').addEventListener('click', backToLobby);
+$('#renameBtn').addEventListener('click', () => {
+  if (!isHost || !H || H.phase !== 'lobby' || !groupList()) return;
+  const key = H.settings.chat, cur = chatLabel(key, groupList());
+  const n = prompt('Nom du groupe (laisse vide pour revenir au nom de départ) :', gnames[key] || (looksCode(key) ? '' : cur));
+  if (n === null) return;
+  const v = n.replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (v) gnames[key] = v; else delete gnames[key];
+  store.set('qal-gnames', Object.assign({}, gnames));
+  broadcast();
+});
 $('#manageBtn').addEventListener('click', () => { renderManage(); $('#manageVeil').hidden = false; $('#manageClose').focus(); });
 $('#manageClose').addEventListener('click', () => { $('#manageVeil').hidden = true; });
 $('#manageVeil').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
