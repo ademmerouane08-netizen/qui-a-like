@@ -786,7 +786,10 @@ function viewFor(pid, g){
     players: H.players.map(p => ({id: p.id, name: p.name, color: p.color, score: p.score, gain: p.gain, online: p.online, count: p.count, total: p.total, handle: p.handle}))};
   const r = H.cur;
   if (H.stopped) v.stopped = true;
-  if (H.phase === 'round') v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes)};
+  if (H.phase === 'round'){
+    v.round = {n: H.n, total: H.rounds.length, vid: r.vid, time: H.settings.time, left: Math.max(0, H.deadline - Date.now()), voted: Object.keys(H.votes)};
+    if (H.settings.mode !== 'group') v.round.cands = H.players.filter(p => hasLikes(p.id)).map(p => p.id);
+  }
   if (H.phase === 'reveal'){
     const votes = {}; for (const [k, x] of Object.entries(H.votes)) votes[k] = x.choice;
     v.round = {n: H.n, total: H.rounds.length, vid: r.vid, owner: r.owner, t: r.t, m: r.m, votes, gains: H.gains, bonus: H.bonus || {}};
@@ -853,6 +856,7 @@ function remapId(old, nu){
   for (const r of H.rounds.concat(H.spare)) if (r.owner === old) r.owner = nu;
   if (H.photos[old]){ H.photos[nu] = H.photos[old]; delete H.photos[old]; }
   if (H.extra[old]){ H.extra[nu] = H.extra[old]; delete H.extra[old]; }
+  if (H.samples && H.samples[old]){ H.samples[nu] = H.samples[old]; delete H.samples[old]; }
   const c = conns.get(old); if (c){ conns.delete(old); c.__cid = ''; try{ c.close(); }catch(e){} }
 }
 function kick(id){
@@ -1056,8 +1060,10 @@ function badVideo(vid){
   vcheck.set(vid, Promise.resolve(false)); vres.set(vid, false);
   swapCur();
 }
+/* mode likes : seuls les joueurs qui ont donné des likes pour cette partie peuvent être la bonne réponse, donc on ne peut voter que pour eux */
+function hasLikes(id){ return !!(H.samples && own(H.samples, id) && H.samples[id].length); }
 function onVote(pid, choice){
-  const valid = H.settings.mode === 'group' ? (H.members || []).includes(choice) : !!find(choice);
+  const valid = H.settings.mode === 'group' ? (H.members || []).includes(choice) : !!find(choice) && hasLikes(choice);
   if (H.phase !== 'round' || H.busy || H.loading || H.votes[pid] || !valid) return;
   H.votes[pid] = {choice, at: Date.now()};
   broadcast(); checkAllVoted();
@@ -1211,6 +1217,8 @@ function applyState(v){
 }
 function show(id){ for (const s of ['home','lobby','game','end']) $('#' + s).hidden = s !== id; }
 function render(){
+  /* hors d'une manche (classement, salon, accueil) : on retire le lecteur, sinon le son de la vidéo continue */
+  if (shownVid && !(S && (S.phase === 'round' || S.phase === 'reveal'))){ shownVid = ''; $('#vidBox').innerHTML = ''; }
   document.body.classList.toggle('playing', !!S && S.phase === 'round');
   $('#loadVeil').hidden = !(S && S.loading && (S.phase === 'round' || S.phase === 'reveal'));
   const inGame = !!S && isHost && (S.phase === 'round' || S.phase === 'reveal');
@@ -1255,7 +1263,7 @@ function renderLobby(){
     ok = online.length >= 2 && online.some(p => p.count > 0);
     note = online.length < 2 ? 'Invite au moins un ami pour commencer.' :
       !ok ? "Personne n'a de like dans cette période : élargis-la ou dépose un export." :
-      noLikes ? `${noLikes} joueur${noLikes > 1 ? 's' : ''} sans like dans la période : ${noLikes > 1 ? 'ils pourront' : 'il ou elle pourra'} deviner, mais aucune de ${noLikes > 1 ? 'leurs' : 'ses'} vidéos ne sortira.` :
+      noLikes ? `${noLikes} joueur${noLikes > 1 ? 's' : ''} sans like dans la période : ${noLikes > 1 ? 'ils pourront' : 'il ou elle pourra'} deviner, mais aucune de ${noLikes > 1 ? 'leurs' : 'ses'} vidéos ne sortira et on ne pourra pas voter pour ${noLikes > 1 ? 'eux' : 'lui ou elle'}.` :
       'Tout le monde est prêt !';
   }
   $('#startBtn').hidden = !isHost; $('#startBtn').disabled = !ok || S.phase === 'collect';
@@ -1339,7 +1347,8 @@ function renderGame(){
   if (play){
     const voted = new Set(r.voted), done = !!myVote || voted.has(myId), grp = S.settings.mode === 'group';
     $('#playTitle').textContent = grp ? 'Qui a envoyé cette vidéo ?' : 'Qui a liké cette vidéo ?';
-    const choices = grp ? ((S.group && S.group.members) || []).map(h => Object.assign(handleP(h), {id: h, label: '@' + h})) : S.players.map(p => Object.assign({}, p, {label: p.name, who: ''}));
+    const choices = grp ? ((S.group && S.group.members) || []).map(h => Object.assign(handleP(h), {id: h, label: '@' + h})) :
+      S.players.filter(p => !r.cands || r.cands.includes(p.id)).map(p => Object.assign({}, p, {label: p.name, who: ''}));
     $('#votes').classList.toggle('many', choices.length > 6);
     $('#votes').innerHTML = choices.map(c => `<button class="vote${myVote === c.id ? ' picked' : ''}" data-vote="${esc(c.id)}"${done ? ' disabled' : ''}>${av(c)}<span>${esc(c.label)}${c.who ? `<small>${esc(c.who)}</small>` : ''}</span></button>`).join('');
     $('#votedRow').innerHTML = '<span class="small">Votes :</span>' + S.players.filter(p => p.online).map(p => av({...p}, 'sm' + (voted.has(p.id) ? ' done' : ''))).join('');
