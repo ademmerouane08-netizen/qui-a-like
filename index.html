@@ -454,7 +454,7 @@ const CID = ss.get('qal-cid') || (() => { const c = 'c' + Math.random().toString
 let myPhoto = store.get('qal-photo', ''), myHandle = store.get('qal-me', '');
 let PHOTOS = Object.create(null);
 let peer = null, isHost = false, myId = null, hostConn = null, S = null, H = null;
-let lastSetKey = '', deadline = 0, shownVid = '', tick = null, myVote = null, voteRound = 0, joinTimer = null;
+let lastMarked = '', lastSetKey = '', deadline = 0, shownVid = '', tick = null, myVote = null, voteRound = 0, joinTimer = null;
 const conns = new Map();
 
 /* ---------- lecture de l'export TikTok ---------- */
@@ -616,7 +616,19 @@ function windowOf(st){
 const playable = l => /^\d{8,25}$/.test(l[0]);
 function eligible(st){ const [a, b] = windowOf(st); return likes.filter(l => playable(l) && (l[2] === 1 || (l[1] >= a && l[1] <= b))); }
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function sample(st, k){ return shuffle(eligible(st)).slice(0, k); }
+/* vidéos déjà sorties (révélées) sur cet appareil : id → date. On tire d'abord celles jamais vues,
+   puis celles vues il y a le plus longtemps, pour ne pas retomber sur les vidéos de la partie d'avant */
+let shown = Object.assign(Object.create(null), store.get('qal-shown', {}));
+function markShown(vid){
+  if (!/^\d{8,25}$/.test(vid)) return;
+  shown[vid] = Date.now();
+  const ks = Object.keys(shown);
+  if (ks.length > 2000) for (const k of ks.sort((a, b) => shown[a] - shown[b]).slice(0, ks.length - 2000)) delete shown[k];
+  store.set('qal-shown', Object.assign({}, shown));
+}
+function byFresh(arr, key = x => x[0]){ return arr.sort((a, b) => (shown[key(a)] || 0) - (shown[key(b)] || 0)); }
+function freshFirst(arr, key){ return byFresh(shuffle(arr), key); }
+function sample(st, k){ return freshFirst(eligible(st)).slice(0, k); }
 function periodText(st){
   const [a, b] = windowOf(st), grp = st.mode === 'group', what = grp ? 'les vidéos envoyées' : 'les likes faits';
   if (st.period === 'all') return grp ? "Toutes les vidéos du groupe, même celles d'il y a des années." : "Tous les likes, même ceux d'il y a des années.";
@@ -900,7 +912,7 @@ function startGame(){
     if (!g.count) return toast('Aucune vidéo envoyée dans ce groupe pendant cette période.');
     const [a, b] = windowOf(H.settings), by = new Map();
     for (const [id, t, from] of list) if (t >= a && t <= b){ if (!by.has(from)) by.set(from, []); by.get(from).push([id, t, 0]); }
-    for (const arr of by.values()) shuffle(arr);
+    for (const arr of by.values()) freshFirst(arr);
     H.members = g.members; H.samples = Object.fromEntries(by); H.wait = null;
     H.phase = 'collect'; broadcast(); buildRounds(); return;
   }
@@ -921,13 +933,14 @@ function checkSamples(){
 }
 function buildRounds(){
   const k = +H.settings.rounds || 10, seen = new Set(), rounds = [];
-  const pools = Object.entries(H.samples).filter(([id, a]) => a.length && (H.settings.mode === 'group' || find(id))).map(([id, a]) => ({id, a: a.slice(), used: 0}));
+  /* chaque liste arrive déjà « jamais vues d'abord » ; l'hôte la retrie aussi avec ce que lui a déjà vu (tri stable) */
+  const pools = Object.entries(H.samples).filter(([id, a]) => a.length && (H.settings.mode === 'group' || find(id))).map(([id, a]) => ({id, a: byFresh(a.slice()), used: 0}));
   while (rounds.length < k){
     const live = pools.filter(p => p.a.length); if (!live.length) break;
     const w = live.map(p => 1 / (1 + p.used * 1.5));
     let r = Math.random() * w.reduce((x, y) => x + y, 0), pick = live[live.length - 1];
     for (let i = 0; i < live.length; i++){ r -= w[i]; if (r <= 0){ pick = live[i]; break; } }
-    const it = pick.a.pop(); if (seen.has(it[0])) continue;
+    const it = pick.a.shift(); if (seen.has(it[0])) continue;
     seen.add(it[0]); pick.used++;
     rounds.push({owner: pick.id, vid: it[0], t: it[1], m: it[2]});
   }
@@ -935,7 +948,7 @@ function buildRounds(){
   const spare = [];
   for (const p of pools) for (const it of p.a) if (!seen.has(it[0])){ seen.add(it[0]); spare.push({owner: p.id, vid: it[0], t: it[1], m: it[2]}); }
   if (!rounds.length){ H.phase = 'lobby'; toast('Aucune vidéo trouvée dans cette période.'); broadcast(); return; }
-  H.rounds = rounds; H.spare = shuffle(spare); H.n = 0;
+  H.rounds = rounds; H.spare = freshFirst(spare, s => s.vid); H.n = 0;
   for (const p of H.players){ p.score = 0; p.gain = 0; }
   warm();
   nextRound();
@@ -1336,6 +1349,7 @@ function renderGame(){
     startTick();
   } else {
     stopTick(); $('#timerBar').style.width = '0%'; $('#timerTxt').textContent = ''; $('#game').classList.remove('hurry');
+    if (lastMarked !== r.vid){ lastMarked = r.vid; markShown(r.vid); }
     renderReveal(r);
   }
   fitVideo();
